@@ -380,7 +380,7 @@ function renderDrawer() {
         <h3>Porosia u dërgua</h3>
         <div class="order-id">${escapeHtml(state.order.id)}</div>
         <p>Do t'ju kontaktojmë për dërgesën. Pagesa bëhet në dorëzim.</p>
-        <p>WhatsApp hapet me tekstin e porosisë. Fotot e produkteve mbeten këtu. Mesazhi i WhatsApp nuk përmban foto.</p>
+        <p>WhatsApp hapet me tekstin e porosisë dhe lidhjen e fotos së çdo produkti. WhatsApp nuk mund ta bashkëngjisë foton. Fotot mbeten edhe këtu.</p>
       </div>
       ${state.order.items.map((line) => lineMarkup({ ...line, id: line.productId }, { showSize: false })).join("")}
       <div class="total-row" style="margin-top:14px"><span>Gjithsej</span><strong>${formatPrice(state.order.total)}</strong></div>
@@ -472,11 +472,22 @@ function setQty(id, qty) {
   render();
 }
 
+function productPhotoUrl(image) {
+  const value = String(image || "").trim();
+  if (!value) return "";
+  if (/^https?:\/\//i.test(value)) return value;
+  const path = value.startsWith("/") ? value : `/${value}`;
+  const base = String(CONTACT.siteUrl || "").replace(/\/$/, "");
+  return base ? `${base}${path}` : path;
+}
+
 function orderWhatsAppText(order) {
-  const lines = order.items.map((item) => {
+  const lines = order.items.flatMap((item) => {
     const unit = formatPrice(item.price);
     const line = formatPrice(item.price * item.qty);
-    return `- ${item.name} × ${item.qty} × ${unit} = ${line}`;
+    const photo = productPhotoUrl(item.image);
+    const productLine = `- ${item.name} × ${item.qty} × ${unit} = ${line}`;
+    return photo ? [productLine, `  Foto: ${photo}`] : [productLine];
   });
   return [
     `Porosi e re: ${order.id}`,

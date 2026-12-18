@@ -21,7 +21,7 @@ Vendosni vlerat reale në mjedis. Mos i ruani në git.
 - `WHATSAPP_NUMBER` — opsional. Nëse mungon, biseda dhe mesazhi i porosisë përdorin +383 49 479 992.
 - `SITE_URL` — domain-i publik.
 
-Pas porosisë, faqja hap WhatsApp te +383 49 479 992 me tekstin e porosisë. Nuk duhet llogari WhatsApp Business dhe nuk duhet `WHATSAPP_TOKEN`. Lidhja e WhatsApp nuk mund të bashkëngjisë foto. Fotot mbeten në konfirmim dhe në email.
+Pas porosisë, faqja hap WhatsApp te +383 49 479 992 me tekstin e porosisë dhe URL-në e fotos së çdo produkti. Nuk duhet llogari WhatsApp Business dhe nuk duhet `WHATSAPP_TOKEN`. Lidhja e WhatsApp nuk mund të bashkëngjisë foton. Mesazhi përmban vetëm URL-në e fotos. Fotot mbeten në konfirmim. Email-i i porosisë është i ndalur për tani.
 
 Nëse SMTP nuk është konfiguruar, email-i nuk dërgohet. Porosia ruhet dhe mungesa shkruhet në log-un e serverit.
 
@@ -44,4 +44,4 @@ Në Cloudflare, te Workers Builds:
 - Deploy command: `npx wrangler deploy`
 - Preview command: `npx wrangler preview`. `wrangler.jsonc` ka bllokun `previews`, që ky komandë e kërkon.
 
-Një deploy statik e shfaq katalogun, shportën dhe porosinë pa serverin Node. Pas porosisë hapet WhatsApp te +383 49 479 992 me tekstin e porosisë. Serveri Node dhe baza `data/apipasha.db` mbeten për punën lokale. Email-i i pronarit është `api.pasha03@gmail.com`. Faqja statike nuk dërgon email pa backend dhe sekret SMTP.
+Një deploy statik e shfaq katalogun, shportën dhe porosinë pa serverin Node. Pas porosisë hapet WhatsApp te +383 49 479 992 me tekstin e porosisë dhe URL-në e fotos së çdo produkti, duke përdorur adresën live `https://api-pasha.agonmustafaj01.workers.dev`. Serveri Node dhe baza `data/apipasha.db` mbeten për punën lokale. Email-i i pronarit është `api.pasha03@gmail.com`, por email-i është i ndalur dhe faqja statike nuk e dërgon pa backend dhe sekret SMTP.

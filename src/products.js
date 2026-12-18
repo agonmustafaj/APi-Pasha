@@ -14,6 +14,7 @@ export const CONTACT = {
   instagramUrl: "https://www.instagram.com/apipasha_honey/",
   handle: "apipasha_honey",
   location: "Klinë, Kosovë",
+  siteUrl: "https://api-pasha.agonmustafaj01.workers.dev",
 };
 
 const HONEY_OFFER = "1 kg + 300 g GRATIS";
