@@ -2,7 +2,7 @@ function clean(value) {
   return String(value || "").trim();
 }
 
-const DEFAULT_OWNER_EMAIL = "agon.mustafaj.shmlg@gmail.com";
+const DEFAULT_OWNER_EMAIL = "api.pasha03@gmail.com";
 
 export function whatsappDisplay(number) {
   const digits = String(number || "").replace(/\D/g, "");
