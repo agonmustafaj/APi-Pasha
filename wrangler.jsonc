@@ -1,0 +1,16 @@
+{
+  "name": "apipasha-shop",
+  "compatibility_date": "2026-12-18",
+  // Builds the Vite shop into dist before Wrangler uploads static files.
+  // The last Cloudflare build failed because npx wrangler deploy found no static directory.
+  "build": {
+    "command": "npm run build"
+  },
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

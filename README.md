@@ -28,3 +28,19 @@ Nëse SMTP nuk është konfiguruar, email-i nuk dërgohet. Porosia ruhet dhe mun
 Telefonat publikë mbeten 049 479 992 dhe 044 221 586. WhatsApp për bisedë dhe porosi është +383 49 622 017. Facebook dhe Instagram: `apipasha_honey`.
 
 Porositë ruhen në `data/apipasha.db`. Pagesa është vetëm para në dorëzim. Klienti porosit si mysafir.
+
+## Cloudflare
+
+Pronari e bën deploy vetë. Ky konfigurim nuk publikon asgjë.
+
+`wrangler.jsonc` i thotë `npx wrangler deploy` të ndërtojë dyqanin dhe të ngarkojë skedarët statikë nga `dist`.
+
+Në Cloudflare, te Workers Builds:
+
+- Dega e prodhimit: `cursor/apipasha-shop-07fa`, derisa ky PR të bashkohet në `main`. `main` tani ka vetëm `README.md`.
+- Emri i Worker-it duhet të jetë `apipasha-shop`, i njëjtë me `name` në `wrangler.jsonc`.
+- Root directory: rrënja e repos.
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy`
+
+Një deploy vetëm statik nuk e nis serverin Node dhe nuk e hap bazën SQLite. Faqja kërkon `/api/products`, `/api/config` dhe `/api/orders`. Porositë kanë nevojë për backend. Baza lokale `data/apipasha.db` mbetet. WhatsApp i testit është +383 49 622 017. Email-i i testit është `agon.mustafaj.shmlg@gmail.com`.
