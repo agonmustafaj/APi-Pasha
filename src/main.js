@@ -184,6 +184,9 @@ function renderHero() {
         <button class="hero-btn" type="button" data-action="browse">${icons.cart} Shfleto produktet</button>
       </div>
     </div>
+    <div class="hero-dots" aria-hidden="true">
+      ${slides.map((_, index) => `<span class="${index === state.hero ? "active" : ""}"></span>`).join("")}
+    </div>
     <div class="hero-nav">
       <button type="button" data-action="hero-prev" aria-label="Paraardhëse">‹</button>
       <button type="button" data-action="hero-next" aria-label="Pasardhëse">›</button>
@@ -237,7 +240,7 @@ function renderCatalog() {
 
   return `<section class="wrap" id="catalog">
     <div class="catalog-head">
-      <h2>Produktet <span>(${state.products.length})</span></h2>
+      <h2>Produktet <span>(${products.length})</span></h2>
       <div class="sample-note">Pagesa në dorëzim</div>
     </div>
     <div class="filters">
@@ -559,7 +562,13 @@ function onInput(event) {
     state.query = event.target.value;
     renderCatalogOnly();
   }
-  if (event.target.closest("#checkout-form")) readCheckoutForm();
+  if (event.target.closest("#checkout-form")) {
+    readCheckoutForm();
+    if (state.checkoutError) {
+      state.checkoutError = "";
+      event.target.closest("#checkout-form")?.querySelector(".form-error")?.remove();
+    }
+  }
 }
 
 function onChange(event) {

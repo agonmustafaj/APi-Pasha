@@ -25,6 +25,24 @@ const state = {
   error: "",
 };
 
+function formatWhen(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value || "");
+  const months = ["janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"];
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}, ${hours}:${minutes}`;
+}
+
+function emailLabel(status) {
+  if (status === "sent") return "Email-i u dërgua";
+  if (status === "failed") return "Email-i dështoi";
+  if (status === "skipped_missing_owner_email") return "Email-i nuk u dërgua, mungon OWNER_EMAIL";
+  if (status === "skipped_missing_smtp") return "Email-i nuk u dërgua, mungon SMTP";
+  if (status === "skipped") return "Email-i nuk u dërgua";
+  return status || "Email-i nuk u dërgua";
+}
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -108,11 +126,11 @@ function renderOrders() {
       (order) => `<article class="admin-card">
         <div class="admin-order-head">
           <strong>${escapeHtml(order.id)}</strong>
-          <span>${escapeHtml(order.createdAt)}</span>
+          <span>${escapeHtml(formatWhen(order.createdAt))}</span>
         </div>
         <p>${escapeHtml(order.customerName)} · ${escapeHtml(order.phone)}</p>
         <p>${escapeHtml(order.address)}, ${escapeHtml(order.location)}</p>
-        <p>Para në dorëzim · ${order.total} € · email: ${escapeHtml(order.emailStatus)}</p>
+        <p>Para në dorëzim · ${order.total} € · ${escapeHtml(emailLabel(order.emailStatus))}</p>
         <ul>${order.items.map((item) => `<li>${escapeHtml(item.name)} × ${item.qty}</li>`).join("")}</ul>
         <label>Statusi
           <select data-action="status" data-id="${order.id}">

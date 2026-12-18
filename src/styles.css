@@ -190,7 +190,7 @@ img {
 }
 
 .hero {
-  margin: 22px 0 34px;
+  margin: 22px auto 34px;
   position: relative;
   border-radius: 22px;
   overflow: hidden;
@@ -200,7 +200,8 @@ img {
 
 .hero-slide {
   min-height: 280px;
-  background-size: cover;
+  background-size: 145%;
+  background-repeat: no-repeat;
   background-position: center right;
   display: flex;
   align-items: center;
@@ -261,12 +262,39 @@ img {
   font-size: 16px;
 }
 
+.hero-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+
+.hero-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(20, 36, 71, 0.25);
+}
+
+.hero-dots span.active {
+  background: var(--navy);
+}
+
+#catalog,
+#oferta,
+#dyqani {
+  scroll-margin-top: calc(var(--header-h) + 16px);
+}
+
 .catalog-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
   gap: 16px;
   margin-bottom: 16px;
+  padding-right: 132px;
 }
 
 .catalog-head h2 {
@@ -294,6 +322,7 @@ img {
   gap: 16px;
   align-items: center;
   margin-bottom: 22px;
+  padding-right: 132px;
 }
 
 .chips {
@@ -365,17 +394,17 @@ img {
 .card-media {
   position: relative;
   background: var(--cream);
-  aspect-ratio: 1 / 0.92;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
 }
 
 .card-media img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 18px;
+  padding: 16px;
 }
 
 .wish {
@@ -865,6 +894,11 @@ img {
     align-items: flex-start;
   }
 
+  .catalog-head,
+  .filters {
+    padding-right: 0;
+  }
+
   .hero-copy {
     padding: 28px 20px;
   }
@@ -876,6 +910,7 @@ img {
   .contact-fabs {
     right: 10px;
     bottom: 10px;
+    grid-auto-flow: column;
   }
 
   .whatsapp,
@@ -940,6 +975,7 @@ img {
 .visit a,
 .footer a {
   color: var(--navy);
+  text-underline-offset: 3px;
 }
 
 .visit iframe {
