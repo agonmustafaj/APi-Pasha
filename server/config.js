@@ -2,8 +2,18 @@ function clean(value) {
   return String(value || "").trim();
 }
 
+const DEFAULT_OWNER_EMAIL = "agon.mustafaj.shmlg@gmail.com";
+
+export function whatsappDisplay(number) {
+  const digits = String(number || "").replace(/\D/g, "");
+  if (digits.startsWith("383") && digits.length === 11) {
+    return `+383 ${digits.slice(3, 5)} ${digits.slice(5, 8)} ${digits.slice(8)}`;
+  }
+  return digits ? `+${digits}` : "";
+}
+
 export function loadConfig() {
-  const ownerEmail = clean(process.env.OWNER_EMAIL);
+  const ownerEmail = clean(process.env.OWNER_EMAIL) || DEFAULT_OWNER_EMAIL;
   const whatsappRaw = clean(process.env.WHATSAPP_NUMBER);
   const whatsappNumber = whatsappRaw.replace(/[^\d]/g, "");
   const instagramUrl = clean(process.env.INSTAGRAM_URL);

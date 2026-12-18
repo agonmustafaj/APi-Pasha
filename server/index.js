@@ -7,7 +7,7 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import { createServer as createViteServer } from "vite";
 import { CONTACT } from "../src/products.js";
-import { loadConfig } from "./config.js";
+import { loadConfig, whatsappDisplay } from "./config.js";
 import { db, mapProduct, uploadDir } from "./db.js";
 import { sendOrderEmail } from "./mail.js";
 
@@ -59,7 +59,7 @@ const orderLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHead
 function publicConfig() {
   return {
     whatsappNumber: config.whatsappNumber || CONTACT.whatsappNumber,
-    whatsappDisplay: CONTACT.whatsappDisplay,
+    whatsappDisplay: whatsappDisplay(config.whatsappNumber || CONTACT.whatsappNumber) || CONTACT.whatsappDisplay,
     instagramUrl: config.instagramUrl || CONTACT.instagramUrl,
     facebookUrl: CONTACT.facebookUrl,
     phones: CONTACT.phones,
@@ -181,7 +181,7 @@ app.post("/api/orders", orderLimiter, async (req, res) => {
   try {
     emailStatus = await sendOrderEmail(config, order);
     if (emailStatus !== "sent") {
-      console.error(`Order ${id}: email not sent (${emailStatus}). Set OWNER_EMAIL and SMTP_HOST, plus SMTP_USER and SMTP_PASS if the mail server requires them.`);
+      console.error(`Order ${id}: email not sent (${emailStatus}). Set SMTP_HOST, plus SMTP_USER and SMTP_PASS if the mail server requires them.`);
     }
   } catch (error) {
     emailStatus = "failed";
