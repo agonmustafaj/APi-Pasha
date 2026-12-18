@@ -42,5 +42,6 @@ Në Cloudflare, te Workers Builds:
 - Root directory: rrënja e repos.
 - Build command: `npm run build`
 - Deploy command: `npx wrangler deploy`
+- Preview command: `npx wrangler preview`. `wrangler.jsonc` ka bllokun `previews`, që ky komandë e kërkon.
 
 Një deploy vetëm statik nuk e nis serverin Node dhe nuk e hap bazën SQLite. Faqja kërkon `/api/products`, `/api/config` dhe `/api/orders`. Porositë kanë nevojë për backend. Baza lokale `data/apipasha.db` mbetet. WhatsApp i testit është +383 49 622 017. Email-i i testit është `agon.mustafaj.shmlg@gmail.com`.

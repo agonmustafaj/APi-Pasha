@@ -12,5 +12,7 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  // Cloudflare preview builds run `npx wrangler preview`, which requires this block.
+  "previews": {}
 }
