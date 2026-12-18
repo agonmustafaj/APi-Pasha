@@ -27,7 +27,7 @@ Nëse SMTP nuk është konfiguruar, email-i nuk dërgohet. Porosia ruhet dhe mun
 
 Telefonat publikë mbeten 049 479 992 dhe 044 221 586. WhatsApp për bisedë dhe porosi është +383 49 622 017. Facebook dhe Instagram: `apipasha_honey`.
 
-Porositë ruhen në `data/apipasha.db`. Pagesa është vetëm para në dorëzim. Klienti porosit si mysafir.
+Kur serveri Node është i ndezur, porositë ruhen në `data/apipasha.db`. Faqja statike e shfaq katalogun nga produktet e futura në frontend dhe nuk pret `/api/products`. Pagesa është vetëm para në dorëzim. Klienti porosit si mysafir. Pas porosisë hapet WhatsApp me tekstin e porosisë.
 
 ## Cloudflare
 
@@ -37,11 +37,11 @@ Pronari e bën deploy vetë. Ky konfigurim nuk publikon asgjë.
 
 Në Cloudflare, te Workers Builds:
 
-- Dega e prodhimit: `cursor/apipasha-shop-07fa`, derisa ky PR të bashkohet në `main`. `main` tani ka vetëm `README.md`.
+- Dega e prodhimit: `main`.
 - Emri i Worker-it duhet të jetë `api-pasha`, i njëjtë me `name` në `wrangler.jsonc`.
 - Root directory: rrënja e repos.
 - Build command: `npm run build`
 - Deploy command: `npx wrangler deploy`
 - Preview command: `npx wrangler preview`. `wrangler.jsonc` ka bllokun `previews`, që ky komandë e kërkon.
 
-Një deploy vetëm statik nuk e nis serverin Node dhe nuk e hap bazën SQLite. Faqja kërkon `/api/products`, `/api/config` dhe `/api/orders`. Porositë kanë nevojë për backend. Baza lokale `data/apipasha.db` mbetet. WhatsApp i testit është +383 49 622 017. Email-i i testit është `agon.mustafaj.shmlg@gmail.com`.
+Një deploy statik e shfaq katalogun, shportën dhe porosinë pa serverin Node. Pas porosisë hapet WhatsApp te +383 49 622 017 me tekstin e porosisë. Serveri Node dhe baza `data/apipasha.db` mbeten për punën lokale. Email-i i testit është `agon.mustafaj.shmlg@gmail.com` dhe nuk dërgohet pa SMTP.

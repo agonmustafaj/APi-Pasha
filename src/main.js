@@ -1,5 +1,5 @@
 import "./styles.css";
-import { CATEGORIES, CONTACT, formatPrice } from "./products.js";
+import { CATEGORIES, CONTACT, PRODUCTS, formatPrice } from "./products.js";
 
 const CART_KEY = "apipasha-cart";
 const WISH_KEY = "apipasha-wishlist";
@@ -36,7 +36,7 @@ const OFFERS = [
 ];
 
 const state = {
-  products: [],
+  products: PRODUCTS,
   config: {
     phones: CONTACT.phones,
     facebookUrl: CONTACT.facebookUrl,
@@ -59,7 +59,7 @@ const state = {
   checkoutError: "",
   submitting: false,
   toastTimer: null,
-  ready: false,
+  ready: true,
 };
 
 function loadJson(key, fallback) {
@@ -380,7 +380,7 @@ function renderDrawer() {
         <h3>Porosia u dërgua</h3>
         <div class="order-id">${escapeHtml(state.order.id)}</div>
         <p>Do t'ju kontaktojmë për dërgesën. Pagesa bëhet në dorëzim.</p>
-        <p>WhatsApp hapet me tekstin e porosisë. Fotot e produkteve mbeten këtu dhe në email. Mesazhi i WhatsApp nuk përmban foto.</p>
+        <p>WhatsApp hapet me tekstin e porosisë. Fotot e produkteve mbeten këtu. Mesazhi i WhatsApp nuk përmban foto.</p>
       </div>
       ${state.order.items.map((line) => lineMarkup({ ...line, id: line.productId }, { showSize: false })).join("")}
       <div class="total-row" style="margin-top:14px"><span>Gjithsej</span><strong>${formatPrice(state.order.total)}</strong></div>
@@ -507,7 +507,15 @@ function readCheckoutForm() {
   };
 }
 
-async function submitOrder() {
+function newOrderId() {
+  const day = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+  const bytes = new Uint8Array(3);
+  crypto.getRandomValues(bytes);
+  const suffix = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+  return `AP-${day}-${suffix}`;
+}
+
+function submitOrder() {
   readCheckoutForm();
   const { customerName, phone, address, location } = state.checkout;
   if (customerName.trim().length < 2 || phone.trim().length < 6 || address.trim().length < 5 || location.trim().length < 2) {
@@ -515,33 +523,40 @@ async function submitOrder() {
     render();
     return;
   }
-  state.submitting = true;
-  state.checkoutError = "";
-  render();
-  try {
-    const response = await fetch("/api/orders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...state.checkout,
-        items: cartLines().map((line) => ({ id: line.id, qty: line.qty })),
-      }),
-    });
-    const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error || "Porosia nuk u dërgua.");
-    state.order = payload;
-    localStorage.setItem(ORDER_KEY, JSON.stringify(payload));
-    state.cart = {};
-    saveCart();
-    state.drawer = "confirm";
-    window.open(orderWhatsAppUrl(payload), "_blank", "noopener");
-  } catch (error) {
-    state.checkoutError = error.message;
-    state.drawer = "checkout";
-  } finally {
-    state.submitting = false;
+  const lines = cartLines();
+  if (!lines.length) {
+    state.checkoutError = "Shporta është bosh.";
+    state.drawer = "cart";
     render();
+    return;
   }
+  const order = {
+    id: newOrderId(),
+    customerName: customerName.trim(),
+    phone: phone.trim(),
+    address: address.trim(),
+    location: location.trim(),
+    paymentMethod: "cash_on_delivery",
+    total: lines.reduce((sum, line) => sum + line.price * line.qty, 0),
+    items: lines.map((line) => ({
+      productId: line.id,
+      name: line.name,
+      size: line.size,
+      price: line.price,
+      qty: line.qty,
+      image: line.image,
+      offer: line.offer || "",
+    })),
+  };
+  state.order = order;
+  localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+  state.cart = {};
+  saveCart();
+  state.drawer = "confirm";
+  state.checkoutError = "";
+  state.submitting = false;
+  window.open(orderWhatsAppUrl(order), "_blank", "noopener");
+  render();
 }
 
 function onClick(event) {
@@ -615,21 +630,25 @@ function onChange(event) {
   }
 }
 
-async function bootShop() {
+function bootShop() {
   document.addEventListener("click", onClick);
   document.addEventListener("input", onInput);
   document.addEventListener("change", onChange);
-  render();
-  const [products, config] = await Promise.all([
-    fetch("/api/products").then((response) => response.json()),
-    fetch("/api/config").then((response) => response.json()),
-  ]);
-  state.products = products;
-  state.config = { ...state.config, ...config };
-  state.ready = true;
-  const validIds = new Set(products.filter(hasPrice).map((product) => product.id));
+  state.products = PRODUCTS;
+  state.config = {
+    ...state.config,
+    phones: CONTACT.phones,
+    facebookUrl: CONTACT.facebookUrl,
+    instagramUrl: CONTACT.instagramUrl,
+    handle: CONTACT.handle,
+    location: CONTACT.location,
+    whatsappNumber: CONTACT.whatsappNumber,
+    whatsappDisplay: CONTACT.whatsappDisplay,
+  };
+  const validIds = new Set(PRODUCTS.filter(hasPrice).map((product) => product.id));
   state.cart = Object.fromEntries(Object.entries(state.cart).filter(([id]) => validIds.has(id)));
   saveCart();
+  state.ready = true;
   render();
 }
 
