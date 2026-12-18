@@ -1,0 +1,591 @@
+import "./styles.css";
+import { CATEGORIES, CONTACT, formatPrice } from "./products.js";
+import { renderAdmin } from "./admin.js";
+
+const CART_KEY = "apipasha-cart";
+const WISH_KEY = "apipasha-wishlist";
+const ORDER_KEY = "apipasha-last-order";
+
+const icons = {
+  search: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
+  heart: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-9.2-8.2C1 8.8 2.6 5.5 6 5.5c1.9 0 3.2 1 4 2.1.8-1.1 2.1-2.1 4-2.1 3.4 0 5 3.3 3.2 6.3C19 15.6 12 20 12 20z"/></svg>`,
+  cart: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.2 11h11.3L21 7H7"/></svg>`,
+  globe: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>`,
+  pin: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg>`,
+  grid: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></svg>`,
+  jar: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 8h8v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"/><path d="M9 8V6h6v2M8 4h8"/></svg>`,
+  bee: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="13" rx="4" ry="6"/><path d="M8 10c-3-2-5 0-5 2M16 10c3-2 5 0 5 2M12 7V4"/></svg>`,
+  box: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8l8-4 8 4-8 4-8-4z"/><path d="M4 8v8l8 4 8-4V8"/></svg>`,
+  tool: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 7l3 3-8.5 8.5a2 2 0 0 1-3-3L14 7z"/><path d="M15 4l5 5"/></svg>`,
+  sort: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6v12M8 18l-3-3M8 18l3-3M16 18V6M16 6l-3 3M16 6l3 3"/></svg>`,
+  trash: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M10 7V5h4v2M8 7l1 13h6l1-13"/></svg>`,
+};
+
+const categoryIcons = {
+  all: icons.grid,
+  mjalt: icons.jar,
+  ushqim: icons.bee,
+  materiale: icons.box,
+  pajisje: icons.tool,
+};
+
+const OFFERS = [
+  { src: "/offers/offer-lulesh.jpg", alt: "Ofertë Mjaltë Lulesh, 1 kg + 300 g gratis" },
+  { src: "/offers/offer-bagrem.jpg", alt: "Ofertë Mjaltë Bagremi, 1 kg + 300 g gratis" },
+  { src: "/offers/offer-geshtenje.jpg", alt: "Ofertë Mjaltë Gështenje, 1 kg + 300 g gratis" },
+  { src: "/offers/offer-hoje.jpg", alt: "Ofertë Mjaltë me Hoje, 1 kg + 300 g gratis" },
+];
+
+const state = {
+  products: [],
+  config: {
+    phones: CONTACT.phones,
+    facebookUrl: CONTACT.facebookUrl,
+    instagramUrl: CONTACT.instagramUrl,
+    handle: CONTACT.handle,
+    location: CONTACT.location,
+    whatsappNumber: CONTACT.whatsappNumber,
+    whatsappDisplay: CONTACT.whatsappDisplay,
+    missing: [],
+  },
+  query: "",
+  category: "all",
+  sort: "default",
+  wishlistOnly: false,
+  cart: loadJson(CART_KEY, {}),
+  wishlist: loadJson(WISH_KEY, []),
+  drawer: null,
+  order: loadJson(ORDER_KEY, null),
+  checkout: { customerName: "", phone: "", address: "", location: "" },
+  checkoutError: "",
+  submitting: false,
+  hero: 0,
+  toastTimer: null,
+  ready: false,
+};
+
+function loadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveCart() {
+  localStorage.setItem(CART_KEY, JSON.stringify(state.cart));
+}
+
+function saveWish() {
+  localStorage.setItem(WISH_KEY, JSON.stringify(state.wishlist));
+}
+
+function productById(id) {
+  return state.products.find((product) => product.id === id);
+}
+
+function hasPrice(product) {
+  return product && product.price !== null && product.price !== undefined;
+}
+
+function cartCount() {
+  return Object.values(state.cart).reduce((sum, qty) => sum + qty, 0);
+}
+
+function cartLines() {
+  return Object.entries(state.cart)
+    .map(([id, qty]) => {
+      const product = productById(id);
+      return product && hasPrice(product) ? { ...product, qty } : null;
+    })
+    .filter(Boolean);
+}
+
+function cartTotal() {
+  return cartLines().reduce((sum, line) => sum + line.price * line.qty, 0);
+}
+
+function filteredProducts() {
+  const query = state.query.trim().toLowerCase();
+  let list = state.products.filter((product) => {
+    const matchesCategory = state.category === "all" || product.category === state.category;
+    const matchesQuery =
+      !query ||
+      product.name.toLowerCase().includes(query) ||
+      product.categoryLabel.toLowerCase().includes(query);
+    const matchesWish = !state.wishlistOnly || state.wishlist.includes(product.id);
+    return matchesCategory && matchesQuery && matchesWish;
+  });
+
+  if (state.sort === "price-asc") {
+    list = [...list].sort((a, b) => (a.price ?? 99999) - (b.price ?? 99999));
+  }
+  if (state.sort === "price-desc") {
+    list = [...list].sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+  }
+  if (state.sort === "name") list = [...list].sort((a, b) => a.name.localeCompare(b.name, "sq"));
+  return list;
+}
+
+function escapeAttr(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;");
+}
+
+function escapeHtml(value) {
+  return escapeAttr(value).replaceAll(">", "&gt;");
+}
+
+function phoneHref(phone) {
+  return `tel:${phone.replace(/\s+/g, "")}`;
+}
+
+function qtyControl(id, qty) {
+  const minus = qty <= 1 ? icons.trash : "−";
+  return `<div class="qty">
+    <button type="button" data-action="dec" data-id="${id}" aria-label="${qty <= 1 ? "Hiq" : "Zvogëlo"}">${minus}</button>
+    <span>${qty}</span>
+    <button type="button" data-action="inc" data-id="${id}" aria-label="Rrit">+</button>
+  </div>`;
+}
+
+function renderHeader() {
+  return `<header class="header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="APIPASHA">
+        <img src="/images/logo-apipasha.png" alt="APIPASHA" />
+      </a>
+      <label class="search">
+        ${icons.search}
+        <input id="search" type="search" placeholder="Kërko produkte..." value="${escapeAttr(state.query)}" />
+      </label>
+      <div class="header-actions">
+        <button class="lang" type="button" aria-label="Gjuha">${icons.globe} SQ</button>
+        <button class="icon-btn ${state.wishlistOnly ? "active filled" : ""}" type="button" data-action="toggle-wish-filter" aria-label="Lista e dëshirave">${icons.heart}</button>
+        <button class="cart-btn" type="button" data-action="open-cart">
+          ${icons.cart} Shporta <span class="cart-count">${cartCount()}</span>
+        </button>
+      </div>
+    </div>
+  </header>`;
+}
+
+function renderHero() {
+  const slides = [{ pos: "center right" }, { pos: "center center" }, { pos: "left center" }];
+  const slide = slides[state.hero];
+  return `<section class="hero wrap" id="top">
+    <div class="hero-slide" style="background-image:url('/images/hero-apiary.jpg'); background-position:${slide.pos}">
+      <div class="hero-copy">
+        <div class="kicker">${icons.pin} KLINË, KOSOVË</div>
+        <h1>Gjithçka për<br/>bletarinë</h1>
+        <button class="hero-btn" type="button" data-action="browse">${icons.cart} Shfleto produktet</button>
+      </div>
+    </div>
+    <div class="hero-nav">
+      <button type="button" data-action="hero-prev" aria-label="Paraardhëse">‹</button>
+      <button type="button" data-action="hero-next" aria-label="Pasardhëse">›</button>
+    </div>
+  </section>`;
+}
+
+function renderOffers() {
+  return `<section class="wrap offers" id="oferta">
+    <div class="catalog-head">
+      <h2>Oferta speciale</h2>
+      <div class="sample-note">1 kg + 300 g GRATIS</div>
+    </div>
+    <div class="offer-grid">
+      ${OFFERS.map((offer) => `<img src="${offer.src}" alt="${escapeAttr(offer.alt)}" loading="lazy" />`).join("")}
+    </div>
+  </section>`;
+}
+
+function renderCatalog() {
+  const products = filteredProducts();
+  const cards = products
+    .map((product) => {
+      const qty = state.cart[product.id] || 0;
+      const wished = state.wishlist.includes(product.id);
+      const priced = hasPrice(product);
+      return `<article class="card">
+        <div class="card-media">
+          <img src="${escapeAttr(product.image)}" alt="${escapeAttr(product.name)}" loading="lazy" />
+          <button class="wish ${wished ? "on" : ""}" type="button" data-action="wish" data-id="${product.id}" aria-label="Lista e dëshirave">${icons.heart}</button>
+        </div>
+        <div class="card-body">
+          <div class="meta">${escapeHtml(product.categoryLabel)} · ${escapeHtml(product.size)}</div>
+          <h3>${escapeHtml(product.name)}</h3>
+          ${product.offer ? `<div class="offer-badge">${escapeHtml(product.offer)}</div>` : ""}
+          ${product.description ? `<p class="desc">${escapeHtml(product.description)}</p>` : ""}
+          <div class="card-foot">
+            <div class="price">${formatPrice(product.price)}</div>
+            ${
+              !priced
+                ? `<a class="add-btn call-btn" href="${phoneHref(state.config.phones[0])}">Telefono</a>`
+                : qty
+                  ? qtyControl(product.id, qty)
+                  : `<button class="add-btn" type="button" data-action="add" data-id="${product.id}">+ Shto</button>`
+            }
+          </div>
+        </div>
+      </article>`;
+    })
+    .join("");
+
+  return `<section class="wrap" id="catalog">
+    <div class="catalog-head">
+      <h2>Produktet <span>(${state.products.length})</span></h2>
+      <div class="sample-note">Pagesa në dorëzim</div>
+    </div>
+    <div class="filters">
+      <div class="chips">
+        ${CATEGORIES.map(
+          (category) => `<button class="chip ${state.category === category.id ? "active" : ""}" type="button" data-action="category" data-id="${category.id}">
+            ${categoryIcons[category.id]} ${category.label}
+          </button>`
+        ).join("")}
+      </div>
+      <label class="sort">
+        ${icons.sort}
+        <select id="sort" aria-label="Rendit sipas">
+          <option value="default" ${state.sort === "default" ? "selected" : ""}>Rendit sipas</option>
+          <option value="price-asc" ${state.sort === "price-asc" ? "selected" : ""}>Çmimi: më i ulëti</option>
+          <option value="price-desc" ${state.sort === "price-desc" ? "selected" : ""}>Çmimi: më i larti</option>
+          <option value="name" ${state.sort === "name" ? "selected" : ""}>Emri: A–Z</option>
+        </select>
+      </label>
+    </div>
+    <div class="grid">
+      ${state.ready ? cards || `<div class="empty">Nuk u gjet asnjë produkt.</div>` : `<div class="empty">Duke ngarkuar produktet...</div>`}
+    </div>
+  </section>`;
+}
+
+function renderVisit() {
+  const phones = state.config.phones
+    .map((phone) => `<a href="${phoneHref(phone)}">${escapeHtml(phone)}</a>`)
+    .join(" · ");
+  return `<section class="wrap visit" id="dyqani">
+    <div>
+      <h2>Dyqani në Klinë</h2>
+      <p>APIPASHA SH.P.K., ${escapeHtml(state.config.location)}</p>
+      <p>${phones}</p>
+      <p><a href="https://wa.me/${state.config.whatsappNumber}" target="_blank" rel="noopener noreferrer">WhatsApp ${escapeHtml(state.config.whatsappDisplay || CONTACT.whatsappDisplay)}</a></p>
+      <p>
+        <a href="${state.config.facebookUrl}" target="_blank" rel="noopener noreferrer">Facebook ${escapeHtml(state.config.handle)}</a>
+        ·
+        <a href="${state.config.instagramUrl}" target="_blank" rel="noopener noreferrer">Instagram ${escapeHtml(state.config.handle)}</a>
+      </p>
+    </div>
+    <iframe
+      title="Harta e Klinës, Kosovë"
+      src="https://maps.google.com/maps?q=Klin%C3%AB%2C%20Kosov%C3%AB&z=13&output=embed"
+      loading="lazy"
+      referrerpolicy="no-referrer-when-downgrade"
+    ></iframe>
+  </section>`;
+}
+
+function renderFooter() {
+  return `<footer class="footer">
+    <div class="wrap footer-inner">
+      <div><strong>APIPASHA SH.P.K.</strong> ${escapeHtml(state.config.location)}</div>
+      <div>${state.config.phones.map((phone) => `<a href="${phoneHref(phone)}">${escapeHtml(phone)}</a>`).join(" · ")}</div>
+    </div>
+  </footer>`;
+}
+
+function lineMarkup(line, { showSize = true, editable = false } = {}) {
+  return `<div class="line">
+    <img src="${escapeAttr(line.image || "")}" alt="${escapeAttr(line.name)}" />
+    <div>
+      <h3>${escapeHtml(line.name)}</h3>
+      <div class="sub">${showSize ? `${escapeHtml(line.size)} · ` : ""}${line.qty} × ${formatPrice(line.price)}</div>
+      ${line.offer ? `<div class="offer-badge">${escapeHtml(line.offer)}</div>` : ""}
+      ${editable ? qtyControl(line.productId || line.id, line.qty) : ""}
+    </div>
+    <div class="line-side">
+      <strong>${formatPrice(line.price * line.qty)}</strong>
+      ${editable ? `<button class="trash" type="button" data-action="remove" data-id="${line.id}" aria-label="Hiq">${icons.trash}</button>` : ""}
+    </div>
+  </div>`;
+}
+
+function renderDrawer() {
+  const open = Boolean(state.drawer);
+  let title = "Shporta ime";
+  let body = "";
+  let foot = "";
+  let back = "";
+
+  if (state.drawer === "cart") {
+    const lines = cartLines();
+    title = `Shporta ime (${cartCount()})`;
+    body = lines.length
+      ? lines.map((line) => lineMarkup(line, { editable: true })).join("")
+      : `<div class="empty-cart">Shporta është bosh.</div>`;
+    foot = `<div class="total-row"><span>Gjithsej</span><strong>${formatPrice(cartTotal())}</strong></div>
+      <div class="hint">Pagesa bëhet në dorëzim.</div>
+      <button class="primary" type="button" data-action="checkout" ${lines.length ? "" : "disabled"}>Vazhdo te porosia</button>
+      <button class="secondary" type="button" data-action="close-drawer">Vazhdo blerjet</button>`;
+  }
+
+  if (state.drawer === "checkout") {
+    const lines = cartLines();
+    title = "Porosia";
+    back = `<button class="back" type="button" data-action="open-cart" aria-label="Kthehu">‹</button>`;
+    body = `<div class="notice">Porosia ruhet për dyqanin. Pagesa bëhet në dorëzim, me para në dorë. Dërgesën e organizon APIPASHA me korrier ose postë.</div>
+      ${lines.map((line) => lineMarkup(line, { showSize: false })).join("")}
+      <form id="checkout-form" class="checkout-form">
+        <label>Emri dhe mbiemri<input name="customerName" required minlength="2" value="${escapeAttr(state.checkout.customerName)}" /></label>
+        <label>Telefoni<input name="phone" required value="${escapeAttr(state.checkout.phone)}" /></label>
+        <label>Adresa e dorëzimit<input name="address" required minlength="5" value="${escapeAttr(state.checkout.address)}" /></label>
+        <label>Vendndodhja<input name="location" required minlength="2" value="${escapeAttr(state.checkout.location)}" placeholder="Qyteti ose fshati" /></label>
+        <div class="pay-option selected"><span>Para në dorëzim</span><span class="radio"></span></div>
+        ${state.checkoutError ? `<p class="form-error">${escapeHtml(state.checkoutError)}</p>` : ""}
+      </form>`;
+    foot = `<div class="total-row"><span>Gjithsej</span><strong>${formatPrice(cartTotal())}</strong></div>
+      <div class="hint">Pa llogari klienti. Porosia dërgohet si mysafir.</div>
+      <button class="primary" type="button" data-action="submit-order" ${state.submitting ? "disabled" : ""}>${state.submitting ? "Duke dërguar..." : "Dërgo porosinë"}</button>`;
+  }
+
+  if (state.drawer === "confirm" && state.order) {
+    title = "Përmbledhja e porosisë";
+    body = `<div class="success">
+        <div class="check">✓</div>
+        <h3>Porosia u dërgua</h3>
+        <div class="order-id">${escapeHtml(state.order.id)}</div>
+        <p>Do t'ju kontaktojmë për dërgesën. Pagesa bëhet në dorëzim.</p>
+      </div>
+      ${state.order.items.map((line) => lineMarkup({ ...line, id: line.productId }, { showSize: false })).join("")}
+      <div class="total-row" style="margin-top:14px"><span>Gjithsej</span><strong>${formatPrice(state.order.total)}</strong></div>
+      <div class="pay-summary"><div>Para në dorëzim<small>${escapeHtml(state.order.customerName)} · ${escapeHtml(state.order.phone)}<br/>${escapeHtml(state.order.address)}, ${escapeHtml(state.order.location)}</small></div></div>`;
+    foot = `<button class="navy-btn" type="button" data-action="close-drawer">Vazhdo blerjet</button>`;
+  }
+
+  return `<div class="overlay ${open ? "show" : ""}" data-action="close-drawer"></div>
+    <aside class="drawer ${open ? "show" : ""}" aria-hidden="${open ? "false" : "true"}">
+      <div class="drawer-head">
+        <div class="left">${back}<h2>${title}</h2></div>
+        <button class="close" type="button" data-action="close-drawer" aria-label="Mbyll">✕</button>
+      </div>
+      <div class="drawer-body">${body}</div>
+      <div class="drawer-foot">${foot}</div>
+    </aside>`;
+}
+
+function renderContactButtons() {
+  const whatsapp = state.config.whatsappNumber
+    ? `<a class="whatsapp" href="https://wa.me/${state.config.whatsappNumber}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`
+    : "";
+  return `<div class="contact-fabs">
+    ${whatsapp}
+    <a class="call-fab" href="${phoneHref(state.config.phones[0])}">Telefono</a>
+  </div>`;
+}
+
+function renderToast() {
+  return `<div class="toast" id="toast"><span class="ok">✓</span><span>U shtua në shportë</span><button type="button" data-action="open-cart">Shiko shportën</button></div>`;
+}
+
+function render() {
+  const app = document.querySelector("#app");
+  const active = document.activeElement;
+  const focusId = active?.id;
+  const focusName = active?.name;
+  const cursor = active?.selectionStart;
+  app.innerHTML = `<div class="page">
+    ${renderHeader()}
+    <main>
+      ${renderHero()}
+      ${renderOffers()}
+      ${renderCatalog()}
+      ${renderVisit()}
+    </main>
+    ${renderFooter()}
+    ${renderDrawer()}
+    ${renderContactButtons()}
+    ${renderToast()}
+  </div>`;
+
+  if (focusId === "search") {
+    const input = document.querySelector("#search");
+    input.focus();
+    input.setSelectionRange(cursor, cursor);
+  } else if (focusName) {
+    const input = document.querySelector(`[name="${focusName}"]`);
+    if (input) {
+      input.focus();
+      if (typeof cursor === "number") input.setSelectionRange(cursor, cursor);
+    }
+  }
+}
+
+function showToast() {
+  const toast = document.querySelector("#toast");
+  toast.classList.add("show");
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+}
+
+function addToCart(id) {
+  const product = productById(id);
+  if (!hasPrice(product)) return;
+  state.cart[id] = (state.cart[id] || 0) + 1;
+  saveCart();
+  render();
+  showToast();
+}
+
+function setQty(id, qty) {
+  if (qty <= 0) delete state.cart[id];
+  else state.cart[id] = qty;
+  saveCart();
+  if (state.drawer === "checkout" && cartCount() === 0) state.drawer = "cart";
+  render();
+}
+
+function readCheckoutForm() {
+  const form = document.querySelector("#checkout-form");
+  if (!form) return;
+  const data = new FormData(form);
+  state.checkout = {
+    customerName: String(data.get("customerName") || ""),
+    phone: String(data.get("phone") || ""),
+    address: String(data.get("address") || ""),
+    location: String(data.get("location") || ""),
+  };
+}
+
+async function submitOrder() {
+  readCheckoutForm();
+  const { customerName, phone, address, location } = state.checkout;
+  if (customerName.trim().length < 2 || phone.trim().length < 6 || address.trim().length < 5 || location.trim().length < 2) {
+    state.checkoutError = "Plotësoni emrin, telefonin, adresën dhe vendndodhjen.";
+    render();
+    return;
+  }
+  state.submitting = true;
+  state.checkoutError = "";
+  render();
+  try {
+    const response = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...state.checkout,
+        items: cartLines().map((line) => ({ id: line.id, qty: line.qty })),
+      }),
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Porosia nuk u dërgua.");
+    state.order = payload;
+    localStorage.setItem(ORDER_KEY, JSON.stringify(payload));
+    state.cart = {};
+    saveCart();
+    state.drawer = "confirm";
+  } catch (error) {
+    state.checkoutError = error.message;
+    state.drawer = "checkout";
+  } finally {
+    state.submitting = false;
+    render();
+  }
+}
+
+function onClick(event) {
+  const target = event.target.closest("[data-action]");
+  if (!target) return;
+  const action = target.dataset.action;
+  const id = target.dataset.id;
+
+  if (action === "browse") document.querySelector("#catalog")?.scrollIntoView({ behavior: "smooth" });
+  if (action === "hero-prev") {
+    state.hero = (state.hero + 2) % 3;
+    render();
+  }
+  if (action === "hero-next") {
+    state.hero = (state.hero + 1) % 3;
+    render();
+  }
+  if (action === "category") {
+    state.category = id;
+    render();
+  }
+  if (action === "toggle-wish-filter") {
+    state.wishlistOnly = !state.wishlistOnly;
+    render();
+  }
+  if (action === "wish") {
+    state.wishlist = state.wishlist.includes(id)
+      ? state.wishlist.filter((item) => item !== id)
+      : [...state.wishlist, id];
+    saveWish();
+    render();
+  }
+  if (action === "add") addToCart(id);
+  if (action === "inc") setQty(id, (state.cart[id] || 0) + 1);
+  if (action === "dec") setQty(id, (state.cart[id] || 0) - 1);
+  if (action === "remove") setQty(id, 0);
+  if (action === "open-cart") {
+    state.drawer = "cart";
+    render();
+  }
+  if (action === "checkout" && cartCount()) {
+    state.drawer = "checkout";
+    render();
+  }
+  if (action === "submit-order") submitOrder();
+  if (action === "close-drawer") {
+    state.drawer = null;
+    render();
+  }
+}
+
+function renderCatalogOnly() {
+  const catalog = document.querySelector("#catalog");
+  if (!catalog) {
+    render();
+    return;
+  }
+  catalog.outerHTML = renderCatalog();
+}
+
+function onInput(event) {
+  if (event.target.id === "search") {
+    state.query = event.target.value;
+    renderCatalogOnly();
+  }
+  if (event.target.closest("#checkout-form")) readCheckoutForm();
+}
+
+function onChange(event) {
+  if (event.target.id === "sort") {
+    state.sort = event.target.value;
+    render();
+  }
+}
+
+async function bootShop() {
+  document.addEventListener("click", onClick);
+  document.addEventListener("input", onInput);
+  document.addEventListener("change", onChange);
+  render();
+  const [products, config] = await Promise.all([
+    fetch("/api/products").then((response) => response.json()),
+    fetch("/api/config").then((response) => response.json()),
+  ]);
+  state.products = products;
+  state.config = { ...state.config, ...config };
+  state.ready = true;
+  const validIds = new Set(products.filter(hasPrice).map((product) => product.id));
+  state.cart = Object.fromEntries(Object.entries(state.cart).filter(([id]) => validIds.has(id)));
+  saveCart();
+  render();
+}
+
+if (location.pathname.startsWith("/admin")) renderAdmin();
+else bootShop();
