@@ -1,12 +1,14 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import nodemailer from "nodemailer";
+import { uploadDir } from "./db.js";
+import { formatOrderHtml, formatOrderMessage, orderImageAttachments } from "./order-message.js";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export async function sendOrderEmail(config, order) {
-  if (!config.ownerEmail) {
-    return "skipped_missing_owner_email";
-  }
-  if (!config.smtp.host) {
-    return "skipped_missing_smtp";
-  }
+  if (!config.ownerEmail) return "skipped_missing_owner_email";
+  if (!config.smtp.host) return "skipped_missing_smtp";
 
   const transporter = nodemailer.createTransport({
     host: config.smtp.host,
@@ -15,26 +17,14 @@ export async function sendOrderEmail(config, order) {
     auth: config.smtp.user ? { user: config.smtp.user, pass: config.smtp.pass } : undefined,
   });
 
-  const lines = order.items
-    .map((item) => `- ${item.name} (${item.size}) × ${item.qty} = ${item.price * item.qty} EUR`)
-    .join("\n");
-
+  const attachments = orderImageAttachments(order, root, uploadDir);
   await transporter.sendMail({
     from: config.smtp.from || config.ownerEmail,
     to: config.ownerEmail,
     subject: `Porosi e re ${order.id} — APIPASHA`,
-    text: [
-      `Porosi e re: ${order.id}`,
-      `Klienti: ${order.customerName}`,
-      `Telefoni: ${order.phone}`,
-      `Adresa: ${order.address}`,
-      `Vendndodhja: ${order.location}`,
-      `Pagesa: Para në dorëzim`,
-      "",
-      lines,
-      "",
-      `Gjithsej: ${order.total} EUR`,
-    ].join("\n"),
+    text: formatOrderMessage(order),
+    html: formatOrderHtml(order, attachments),
+    attachments,
   });
 
   return "sent";

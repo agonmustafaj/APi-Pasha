@@ -2,16 +2,11 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import bcrypt from "bcryptjs";
-import cookieParser from "cookie-parser";
 import express from "express";
 import rateLimit from "express-rate-limit";
-import session from "express-session";
 import helmet from "helmet";
-import multer from "multer";
-import sharp from "sharp";
 import { createServer as createViteServer } from "vite";
-import { CATEGORIES, CONTACT } from "../src/products.js";
+import { CONTACT } from "../src/products.js";
 import { loadConfig } from "./config.js";
 import { db, mapProduct, uploadDir } from "./db.js";
 import { sendOrderEmail } from "./mail.js";
@@ -33,12 +28,6 @@ loadDotEnv();
 const isProd = process.env.NODE_ENV === "production";
 const port = Number(process.env.PORT || 5173);
 const config = loadConfig();
-const adminPasswordHash = config.adminPassword ? bcrypt.hashSync(config.adminPassword, 12) : null;
-
-const STATUSES = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
-const CATEGORY_LABELS = Object.fromEntries(
-  CATEGORIES.filter((category) => category.id !== "all").map((category) => [category.id, category.label])
-);
 
 const app = express();
 app.set("trust proxy", 1);
@@ -64,38 +53,8 @@ app.use(
   })
 );
 app.use(express.json({ limit: "200kb" }));
-app.use(cookieParser());
-app.use(
-  session({
-    name: "apipasha.sid",
-    secret: config.sessionSecret,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: isProd,
-      maxAge: 1000 * 60 * 60 * 8,
-    },
-  })
-);
 
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
 const orderLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false });
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 6 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (!file.mimetype.startsWith("image/")) cb(new Error("Lejohen vetëm imazhe."));
-    else cb(null, true);
-  },
-});
-
-function requireAdmin(req, res, next) {
-  if (req.session?.admin) next();
-  else res.status(401).json({ error: "Kërkohet hyrja e administratorit." });
-}
 
 function publicConfig() {
   return {
@@ -107,8 +66,6 @@ function publicConfig() {
     handle: CONTACT.handle,
     location: CONTACT.location,
     siteUrl: config.siteUrl,
-    missing: config.missing.filter((name) => name !== "SESSION_SECRET" && name !== "INSTAGRAM_URL" && name !== "WHATSAPP_NUMBER"),
-    adminConfigured: Boolean(adminPasswordHash),
   };
 }
 
@@ -139,6 +96,16 @@ function orderWithItems(id) {
     items,
   };
 }
+
+function rejectRemovedAdmin(req, res, next) {
+  if (req.path === "/admin" || req.path.startsWith("/admin/") || req.path === "/api/admin" || req.path.startsWith("/api/admin/")) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  next();
+}
+
+app.use(rejectRemovedAdmin);
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
@@ -209,138 +176,38 @@ app.post("/api/orders", orderLimiter, async (req, res) => {
   insertOrder();
 
   const order = orderWithItems(id);
-  let emailStatus = "skipped";
+  let emailStatus = "failed";
+
   try {
     emailStatus = await sendOrderEmail(config, order);
+    if (emailStatus !== "sent") {
+      console.error(`Order ${id}: email not sent (${emailStatus}). Set OWNER_EMAIL and SMTP_HOST, plus SMTP_USER and SMTP_PASS if the mail server requires them.`);
+    }
   } catch (error) {
-    console.error("Order email failed", error.message);
     emailStatus = "failed";
+    console.error(`Order ${id}: email failed: ${error.message}`);
   }
+
   db.prepare("UPDATE orders SET email_status = ?, updated_at = ? WHERE id = ?").run(emailStatus, new Date().toISOString(), id);
 
-  res.status(201).json({ ...orderWithItems(id), emailStatus });
-});
-
-app.get("/api/admin/session", (req, res) => {
-  res.json({ authenticated: Boolean(req.session?.admin), adminConfigured: Boolean(adminPasswordHash) });
-});
-
-app.post("/api/admin/login", loginLimiter, (req, res) => {
-  if (!adminPasswordHash) {
-    return res.status(503).json({ error: "ADMIN_PASSWORD nuk është konfiguruar." });
-  }
-  const password = String(req.body?.password || "");
-  if (!bcrypt.compareSync(password, adminPasswordHash)) {
-    return res.status(401).json({ error: "Fjalëkalimi nuk është i saktë." });
-  }
-  req.session.admin = true;
-  res.json({ ok: true });
-});
-
-app.post("/api/admin/logout", (req, res) => {
-  req.session.destroy(() => {
-    res.clearCookie("apipasha.sid");
-    res.json({ ok: true });
+  const saved = orderWithItems(id);
+  res.status(201).json({
+    id: saved.id,
+    customerName: saved.customerName,
+    phone: saved.phone,
+    address: saved.address,
+    location: saved.location,
+    paymentMethod: saved.paymentMethod,
+    total: saved.total,
+    items: saved.items,
   });
-});
-
-app.get("/api/admin/orders", requireAdmin, (_req, res) => {
-  const rows = db.prepare("SELECT id FROM orders ORDER BY created_at DESC").all();
-  res.json(rows.map((row) => orderWithItems(row.id)));
-});
-
-app.patch("/api/admin/orders/:id", requireAdmin, (req, res) => {
-  const status = String(req.body?.status || "");
-  if (!STATUSES.includes(status)) return res.status(400).json({ error: "Statusi nuk është i vlefshëm." });
-  const existing = db.prepare("SELECT id FROM orders WHERE id = ?").get(req.params.id);
-  if (!existing) return res.status(404).json({ error: "Porosia nuk u gjet." });
-  db.prepare("UPDATE orders SET status = ?, updated_at = ? WHERE id = ?").run(status, new Date().toISOString(), req.params.id);
-  res.json(orderWithItems(req.params.id));
-});
-
-app.get("/api/admin/products", requireAdmin, (_req, res) => {
-  const rows = db.prepare("SELECT * FROM products ORDER BY sort_order ASC, name ASC").all();
-  res.json(rows.map(mapProduct));
-});
-
-function readProductInput(body) {
-  const name = cleanText(body?.name, 80);
-  const category = String(body?.category || "");
-  const size = cleanText(body?.size, 40);
-  const description = cleanText(body?.description, 400);
-  const offer = cleanText(body?.offer, 80);
-  const priceRaw = body?.price;
-  const price = priceRaw === "" || priceRaw === null || priceRaw === undefined ? null : Number(priceRaw);
-  if (name.length < 2 || !CATEGORY_LABELS[category] || !size || (price !== null && (!Number.isFinite(price) || price < 0))) {
-    return null;
-  }
-  return {
-    name,
-    category,
-    categoryLabel: CATEGORY_LABELS[category],
-    size,
-    description,
-    offer,
-    price: price === null ? null : Math.round(price * 100) / 100,
-  };
-}
-
-app.post("/api/admin/products", requireAdmin, (req, res) => {
-  const input = readProductInput(req.body);
-  if (!input) return res.status(400).json({ error: "Të dhënat e produktit nuk janë të vlefshme." });
-  const id = `p-${crypto.randomBytes(4).toString("hex")}`;
-  const now = new Date().toISOString();
-  const sort = db.prepare("SELECT COALESCE(MAX(sort_order), 0) + 1 AS next FROM products").get().next;
-  db.prepare(`
-    INSERT INTO products (id, name, category, category_label, size, price, offer, description, image, sort_order, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(id, input.name, input.category, input.categoryLabel, input.size, input.price, input.offer, input.description, "/images/hero-apiary.jpg", sort, now, now);
-  res.status(201).json(mapProduct(db.prepare("SELECT * FROM products WHERE id = ?").get(id)));
-});
-
-app.put("/api/admin/products/:id", requireAdmin, (req, res) => {
-  const existing = db.prepare("SELECT * FROM products WHERE id = ?").get(req.params.id);
-  if (!existing) return res.status(404).json({ error: "Produkti nuk u gjet." });
-  const input = readProductInput(req.body);
-  if (!input) return res.status(400).json({ error: "Të dhënat e produktit nuk janë të vlefshme." });
-  db.prepare(`
-    UPDATE products
-    SET name = ?, category = ?, category_label = ?, size = ?, price = ?, offer = ?, description = ?, updated_at = ?
-    WHERE id = ?
-  `).run(input.name, input.category, input.categoryLabel, input.size, input.price, input.offer, input.description, new Date().toISOString(), req.params.id);
-  res.json(mapProduct(db.prepare("SELECT * FROM products WHERE id = ?").get(req.params.id)));
-});
-
-app.delete("/api/admin/products/:id", requireAdmin, (req, res) => {
-  const existing = db.prepare("SELECT * FROM products WHERE id = ?").get(req.params.id);
-  if (!existing) return res.status(404).json({ error: "Produkti nuk u gjet." });
-  db.prepare("DELETE FROM products WHERE id = ?").run(req.params.id);
-  res.json({ ok: true });
-});
-
-app.post("/api/admin/products/:id/image", requireAdmin, upload.single("image"), async (req, res) => {
-  const existing = db.prepare("SELECT * FROM products WHERE id = ?").get(req.params.id);
-  if (!existing) return res.status(404).json({ error: "Produkti nuk u gjet." });
-  if (!req.file) return res.status(400).json({ error: "Zgjidhni një imazh." });
-
-  const filename = `${req.params.id}-${Date.now()}.jpg`;
-  const output = path.join(uploadDir, filename);
-  await sharp(req.file.buffer)
-    .rotate()
-    .resize(1000, 1000, { fit: "inside", withoutEnlargement: true })
-    .jpeg({ quality: 78, mozjpeg: true })
-    .toFile(output);
-
-  const image = `/uploads/${filename}`;
-  db.prepare("UPDATE products SET image = ?, updated_at = ? WHERE id = ?").run(image, new Date().toISOString(), req.params.id);
-  res.json(mapProduct(db.prepare("SELECT * FROM products WHERE id = ?").get(req.params.id)));
 });
 
 app.use("/uploads", express.static(uploadDir, { maxAge: "7d", fallthrough: false }));
 
 app.get("/robots.txt", (_req, res) => {
   const sitemap = config.siteUrl ? `Sitemap: ${config.siteUrl}/sitemap.xml\n` : "";
-  res.type("text/plain").send(`User-agent: *\nAllow: /\nDisallow: /admin\n${sitemap}`);
+  res.type("text/plain").send(`User-agent: *\nAllow: /\n${sitemap}`);
 });
 
 app.get("/sitemap.xml", (_req, res) => {
@@ -409,9 +276,6 @@ async function start() {
     console.log(`APIPASHA listening on http://127.0.0.1:${port}`);
     if (config.missing.length) {
       console.log(`Configuration still needed: ${config.missing.join(", ")}`);
-    }
-    if (config.sessionSecretGenerated) {
-      console.log("SESSION_SECRET is not set; using a temporary secret for this process.");
     }
   });
 }

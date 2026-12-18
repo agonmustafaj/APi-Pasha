@@ -1,6 +1,5 @@
 import "./styles.css";
 import { CATEGORIES, CONTACT, formatPrice } from "./products.js";
-import { renderAdmin } from "./admin.js";
 
 const CART_KEY = "apipasha-cart";
 const WISH_KEY = "apipasha-wishlist";
@@ -59,7 +58,6 @@ const state = {
   checkout: { customerName: "", phone: "", address: "", location: "" },
   checkoutError: "",
   submitting: false,
-  hero: 0,
   toastTimer: null,
   ready: false,
 };
@@ -173,23 +171,43 @@ function renderHeader() {
   </header>`;
 }
 
-function renderHero() {
-  const slides = [{ pos: "center right" }, { pos: "center center" }, { pos: "left center" }];
-  const slide = slides[state.hero];
-  return `<section class="hero wrap" id="top">
-    <div class="hero-slide" style="background-image:url('/images/hero-apiary.jpg'); background-position:${slide.pos}">
-      <div class="hero-copy">
-        <div class="kicker">${icons.pin} KLINË, KOSOVË</div>
-        <h1>Gjithçka për<br/>bletarinë</h1>
-        <button class="hero-btn" type="button" data-action="browse">${icons.cart} Shfleto produktet</button>
+function renderLanding() {
+  const phones = state.config.phones
+    .map((phone) => `<a href="${phoneHref(phone)}">${escapeHtml(phone)}</a>`)
+    .join("");
+  return `<section class="landing" id="top">
+    <div class="wrap landing-grid">
+      <div class="landing-copy">
+        <div class="kicker">${icons.pin} APIPASHA SH.P.K. · KLINË, KOSOVË</div>
+        <h1>Dyqan bletarie në Klinë</h1>
+        <p>APIPASHA shet mjaltë dhe produkte për bletarinë: ushqim për bletë, materiale dhe pajisje. Dyqani është në Klinë, Kosovë.</p>
+        <ul class="landing-facts">
+          <li><strong>Mjaltë</strong><span>Lulesh, bagremi, gështenjë dhe mjaltë me hoje.</span></li>
+          <li><strong>Për bletarinë</strong><span>Ushqim, materiale koshereje dhe pajisje.</span></li>
+          <li><strong>Vendndodhja</strong><span>${escapeHtml(state.config.location)}</span></li>
+        </ul>
+        <div class="landing-contact">
+          <div class="landing-phones">${phones}</div>
+          <a class="landing-whatsapp" href="https://wa.me/${state.config.whatsappNumber}" target="_blank" rel="noopener noreferrer">WhatsApp ${escapeHtml(state.config.whatsappDisplay || CONTACT.whatsappDisplay)}</a>
+        </div>
       </div>
+      <div class="landing-photo" role="img" aria-label="Koshere bletësh"></div>
     </div>
-    <div class="hero-dots" aria-hidden="true">
-      ${slides.map((_, index) => `<span class="${index === state.hero ? "active" : ""}"></span>`).join("")}
-    </div>
-    <div class="hero-nav">
-      <button type="button" data-action="hero-prev" aria-label="Paraardhëse">‹</button>
-      <button type="button" data-action="hero-next" aria-label="Pasardhëse">›</button>
+  </section>`;
+}
+
+function renderShipping() {
+  return `<section class="shipping" id="porosit">
+    <div class="wrap shipping-inner">
+      <p class="shipping-kicker">Porosia dhe dërgesa</p>
+      <h2>Porositni këtu. Ne e dërgojmë.</h2>
+      <p class="shipping-lead">Zgjidhni produktet, vendosini në shportë dhe plotësoni emrin, telefonin, adresën dhe vendndodhjen. Pagesa bëhet në dorëzim. Dërgesën e organizon APIPASHA me korrier ose postë.</p>
+      <button class="shipping-btn" type="button" data-action="browse">Shko te produktet dhe porosit</button>
+      <ol class="shipping-steps">
+        <li><span>1</span><strong>Zgjidhni produktet</strong></li>
+        <li><span>2</span><strong>Plotësoni të dhënat e dërgesës</strong></li>
+        <li><span>3</span><strong>Paguani kur ta merrni porosinë</strong></li>
+      </ol>
     </div>
   </section>`;
 }
@@ -362,11 +380,13 @@ function renderDrawer() {
         <h3>Porosia u dërgua</h3>
         <div class="order-id">${escapeHtml(state.order.id)}</div>
         <p>Do t'ju kontaktojmë për dërgesën. Pagesa bëhet në dorëzim.</p>
+        <p>WhatsApp hapet me tekstin e porosisë. Fotot e produkteve mbeten këtu dhe në email. Mesazhi i WhatsApp nuk përmban foto.</p>
       </div>
       ${state.order.items.map((line) => lineMarkup({ ...line, id: line.productId }, { showSize: false })).join("")}
       <div class="total-row" style="margin-top:14px"><span>Gjithsej</span><strong>${formatPrice(state.order.total)}</strong></div>
       <div class="pay-summary"><div>Para në dorëzim<small>${escapeHtml(state.order.customerName)} · ${escapeHtml(state.order.phone)}<br/>${escapeHtml(state.order.address)}, ${escapeHtml(state.order.location)}</small></div></div>`;
-    foot = `<button class="navy-btn" type="button" data-action="close-drawer">Vazhdo blerjet</button>`;
+    foot = `<a class="primary whatsapp-order" href="${orderWhatsAppUrl(state.order)}" target="_blank" rel="noopener noreferrer">Dërgo porosinë në WhatsApp</a>
+      <button class="navy-btn" type="button" data-action="close-drawer">Vazhdo blerjet</button>`;
   }
 
   return `<div class="overlay ${open ? "show" : ""}" data-action="close-drawer"></div>
@@ -403,7 +423,8 @@ function render() {
   app.innerHTML = `<div class="page">
     ${renderHeader()}
     <main>
-      ${renderHero()}
+      ${renderLanding()}
+      ${renderShipping()}
       ${renderOffers()}
       ${renderCatalog()}
       ${renderVisit()}
@@ -451,6 +472,29 @@ function setQty(id, qty) {
   render();
 }
 
+function orderWhatsAppText(order) {
+  const lines = order.items.map((item) => {
+    const unit = formatPrice(item.price);
+    const line = formatPrice(item.price * item.qty);
+    return `- ${item.name} × ${item.qty} × ${unit} = ${line}`;
+  });
+  return [
+    `Porosi e re: ${order.id}`,
+    ...lines,
+    `Gjithsej: ${formatPrice(order.total)}`,
+    `Klienti: ${order.customerName}`,
+    `Telefoni: ${order.phone}`,
+    `Adresa: ${order.address}`,
+    `Vendndodhja: ${order.location}`,
+    "Pagesa: Para në dorëzim",
+  ].join("\n");
+}
+
+function orderWhatsAppUrl(order) {
+  const number = state.config.whatsappNumber || CONTACT.whatsappNumber;
+  return `https://wa.me/${number}?text=${encodeURIComponent(orderWhatsAppText(order))}`;
+}
+
 function readCheckoutForm() {
   const form = document.querySelector("#checkout-form");
   if (!form) return;
@@ -490,6 +534,7 @@ async function submitOrder() {
     state.cart = {};
     saveCart();
     state.drawer = "confirm";
+    window.open(orderWhatsAppUrl(payload), "_blank", "noopener");
   } catch (error) {
     state.checkoutError = error.message;
     state.drawer = "checkout";
@@ -506,14 +551,6 @@ function onClick(event) {
   const id = target.dataset.id;
 
   if (action === "browse") document.querySelector("#catalog")?.scrollIntoView({ behavior: "smooth" });
-  if (action === "hero-prev") {
-    state.hero = (state.hero + 2) % 3;
-    render();
-  }
-  if (action === "hero-next") {
-    state.hero = (state.hero + 1) % 3;
-    render();
-  }
   if (action === "category") {
     state.category = id;
     render();
@@ -596,5 +633,4 @@ async function bootShop() {
   render();
 }
 
-if (location.pathname.startsWith("/admin")) renderAdmin();
-else bootShop();
+bootShop();
