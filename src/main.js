@@ -18,6 +18,8 @@ const icons = {
   tool: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 7l3 3-8.5 8.5a2 2 0 0 1-3-3L14 7z"/><path d="M15 4l5 5"/></svg>`,
   sort: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6v12M8 18l-3-3M8 18l3-3M16 18V6M16 6l-3 3M16 6l3 3"/></svg>`,
   trash: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M10 7V5h4v2M8 7l1 13h6l1-13"/></svg>`,
+  facebook: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 8.5V6.8c0-.7.5-1.3 1.3-1.3H17V3h-2.2C12.6 3 11 4.6 11 6.8v1.7H9v2.7h2V21h3.5v-9.8h2.3l.4-2.7h-2.7z"/></svg>`,
+  instagram: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg>`,
 };
 
 const categoryIcons = {
@@ -146,6 +148,20 @@ function phoneHref(phone) {
   return `tel:${phone.replace(/\s+/g, "")}`;
 }
 
+function socialLink(url, label, icon) {
+  if (!url) {
+    return `<span class="social-icon" aria-label="${escapeAttr(label)}">${icon}</span>`;
+  }
+  return `<a class="social-icon" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeAttr(label)}">${icon}</a>`;
+}
+
+function socialIcons() {
+  return `<div class="social-icons">
+    ${socialLink(state.config.facebookUrl, "Facebook", icons.facebook)}
+    ${socialLink(state.config.instagramUrl, "Instagram", icons.instagram)}
+  </div>`;
+}
+
 function qtyControl(id, qty) {
   const minus = qty <= 1 ? icons.trash : "−";
   return `<div class="qty">
@@ -192,6 +208,7 @@ function renderLanding() {
         <div class="landing-contact">
           <div class="landing-phones">${phones}</div>
           <a class="landing-whatsapp" href="https://wa.me/${state.config.whatsappNumber}" target="_blank" rel="noopener noreferrer">WhatsApp ${escapeHtml(state.config.whatsappDisplay || CONTACT.whatsappDisplay)}</a>
+          ${socialIcons()}
         </div>
       </div>
       <div class="landing-photo" role="img" aria-label="Koshere bletësh"></div>
@@ -287,10 +304,7 @@ function renderVisit() {
       <p>APIPASHA SH.P.K., ${escapeHtml(state.config.location)}</p>
       <p class="visit-phones">${phones}</p>
       <p><a href="https://wa.me/${state.config.whatsappNumber}" target="_blank" rel="noopener noreferrer">WhatsApp ${escapeHtml(state.config.whatsappDisplay || CONTACT.whatsappDisplay)}</a></p>
-      <p class="visit-social">
-        <a href="${state.config.facebookUrl}" target="_blank" rel="noopener noreferrer">Facebook ${escapeHtml(state.config.handle)}</a>
-        <a href="${state.config.instagramUrl}" target="_blank" rel="noopener noreferrer">Instagram ${escapeHtml(state.config.handle)}</a>
-      </p>
+      ${socialIcons()}
     </div>
     <iframe
       title="Harta e Klinës, Kosovë"
@@ -305,6 +319,7 @@ function renderFooter() {
   return `<footer class="footer">
     <div class="wrap footer-inner">
       <div><strong>APIPASHA SH.P.K.</strong> ${escapeHtml(state.config.location)}</div>
+      ${socialIcons()}
       <div>${state.config.phones.map((phone) => `<a href="${phoneHref(phone)}">${escapeHtml(phone)}</a>`).join(" · ")}</div>
     </div>
   </footer>`;

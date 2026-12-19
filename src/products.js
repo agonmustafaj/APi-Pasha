@@ -10,7 +10,7 @@ export const CONTACT = {
   phones: ["049 479 992", "044 221 586"],
   whatsappNumber: "38349479992",
   whatsappDisplay: "+383 49 479 992",
-  facebookUrl: "https://www.facebook.com/apipasha_honey",
+  facebookUrl: "https://www.facebook.com/APiPASHAhoney",
   instagramUrl: "https://www.instagram.com/apipasha_honey/",
   handle: "apipasha_honey",
   location: "Klinë, Kosovë",
