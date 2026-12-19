@@ -484,25 +484,40 @@ function wishlistLine(product) {
   </div>`;
 }
 
+function pageScroller() {
+  const scroller = document.querySelector(".page-scroll");
+  if (!scroller) return null;
+  const overflowY = getComputedStyle(scroller).overflowY;
+  return overflowY === "auto" || overflowY === "scroll" ? scroller : null;
+}
+
 function render() {
   const app = document.querySelector("#app");
   const active = document.activeElement;
   const focusId = active?.id;
   const focusName = active?.name;
   const cursor = active?.selectionStart;
+  const scroller = pageScroller();
+  const scrollTop = scroller ? scroller.scrollTop : window.scrollY;
   app.innerHTML = `<div class="page ${state.drawer ? "drawer-open" : ""}">
     ${renderHeader()}
-    <main>
-      ${renderLanding()}
-      ${renderShipping()}
-      ${renderCatalog()}
-      ${renderVisit()}
-    </main>
-    ${renderFooter()}
+    <div class="page-scroll">
+      <main>
+        ${renderLanding()}
+        ${renderShipping()}
+        ${renderCatalog()}
+        ${renderVisit()}
+      </main>
+      ${renderFooter()}
+    </div>
     ${renderDrawer()}
     ${renderContactButtons()}
     ${renderToast()}
   </div>`;
+
+  const nextScroller = pageScroller();
+  if (nextScroller) nextScroller.scrollTop = scrollTop;
+  else window.scrollTo(0, scrollTop);
 
   if (focusId === "search") {
     const input = document.querySelector("#search");
@@ -691,7 +706,16 @@ function onClick(event) {
   const action = target.dataset.action;
   const id = target.dataset.id;
 
-  if (action === "browse") document.querySelector("#catalog")?.scrollIntoView({ behavior: "smooth" });
+  if (action === "browse") {
+    const catalog = document.querySelector("#catalog");
+    const scroller = pageScroller();
+    if (catalog && scroller) {
+      const top = catalog.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      scroller.scrollTo({ top, behavior: "smooth" });
+    } else {
+      catalog?.scrollIntoView({ behavior: "smooth" });
+    }
+  }
   if (action === "category") {
     state.category = id;
     render();

@@ -79,6 +79,10 @@ img {
   padding-bottom: calc(var(--fab-space) + var(--safe-bottom));
 }
 
+.page-scroll {
+  display: contents;
+}
+
 .wrap {
   width: min(1180px, calc(100% - 40px - var(--safe-left) - var(--safe-right)));
   margin: 0 auto;
@@ -86,7 +90,7 @@ img {
 
 @media (min-width: 981px) {
   .wrap {
-    width: min(1180px, calc(100% - 272px - var(--safe-left) - var(--safe-right)));
+    width: min(1180px, calc(100% - 296px - var(--safe-left) - var(--safe-right)));
   }
 }
 
@@ -1360,6 +1364,29 @@ a.primary {
     --fab-space: 108px;
   }
 
+  html,
+  body {
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .page {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  .page-scroll {
+    display: block;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1402,11 +1429,13 @@ a.primary {
   }
 
   .contact-fabs {
-    left: 0;
-    right: 0;
-    bottom: 0;
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
     display: flex;
     gap: 8px;
+    flex-shrink: 0;
     padding: 8px 12px calc(8px + var(--safe-bottom));
     background: rgba(255, 255, 255, 0.96);
     border-top: 1px solid var(--line);
@@ -1449,7 +1478,11 @@ a.primary {
   }
 
   #catalog {
-    padding-bottom: calc(var(--fab-space) + 8px);
+    padding-bottom: 16px;
+  }
+
+  .footer {
+    padding-bottom: 20px;
   }
 
   .drawer {
