@@ -7,7 +7,7 @@ const ORDER_KEY = "apipasha-last-order";
 
 const icons = {
   search: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
-  heart: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-9.2-8.2C1 8.8 2.6 5.5 6 5.5c1.9 0 3.2 1 4 2.1.8-1.1 2.1-2.1 4-2.1 3.4 0 5 3.3 3.2 6.3C19 15.6 12 20 12 20z"/></svg>`,
+  heart: `<svg class="icon-heart" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/></svg>`,
   cart: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.2 11h11.3L21 7H7"/></svg>`,
   globe: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>`,
   pin: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg>`,
@@ -43,7 +43,6 @@ const state = {
   query: "",
   category: "all",
   sort: "default",
-  wishlistOnly: false,
   cart: loadJson(CART_KEY, {}),
   wishlist: loadJson(WISH_KEY, []),
   drawer: null,
@@ -86,6 +85,18 @@ function cartCount() {
   return Object.values(state.cart).reduce((sum, qty) => sum + qty, 0);
 }
 
+function wishCount() {
+  return state.wishlist.length;
+}
+
+function wishlistProducts() {
+  return state.wishlist.map((id) => productById(id)).filter(Boolean);
+}
+
+function wishLabel(product, wished) {
+  return wished ? `Hiq ${product.name} nga lista e dëshirave` : `Shto ${product.name} në listën e dëshirave`;
+}
+
 function cartLines() {
   return Object.entries(state.cart)
     .map(([id, qty]) => {
@@ -107,8 +118,7 @@ function filteredProducts() {
       !query ||
       product.name.toLowerCase().includes(query) ||
       product.categoryLabel.toLowerCase().includes(query);
-    const matchesWish = !state.wishlistOnly || state.wishlist.includes(product.id);
-    return matchesCategory && matchesQuery && matchesWish;
+    return matchesCategory && matchesQuery;
   });
 
   if (state.sort === "price-asc") {
@@ -157,7 +167,11 @@ function renderHeader() {
       </label>
       <div class="header-actions">
         <button class="lang" type="button" aria-label="Gjuha">${icons.globe}<span class="lang-label">SQ</span></button>
-        <button class="icon-btn ${state.wishlistOnly ? "active filled" : ""}" type="button" data-action="toggle-wish-filter" aria-label="Lista e dëshirave">${icons.heart}</button>
+        <button class="wish-btn ${wishCount() ? "has-items" : ""} ${state.drawer === "wishlist" ? "active" : ""}" type="button" data-action="open-wishlist" aria-label="Hap listën e dëshirave${wishCount() ? `, ${wishCount()} produkte` : ""}" aria-haspopup="dialog">
+          ${icons.heart}
+          <span class="wish-label">Lista</span>
+          ${wishCount() ? `<span class="wish-count">${wishCount()}</span>` : ""}
+        </button>
         <button class="cart-btn" type="button" data-action="open-cart" aria-label="Shporta">
           ${icons.cart} <span class="cart-label">Shporta</span> <span class="cart-count">${cartCount()}</span>
         </button>
@@ -213,7 +227,7 @@ function renderCatalog() {
           <button class="card-open" type="button" data-action="detail" data-id="${product.id}" aria-label="Shiko ${escapeAttr(product.name)}">
             <img src="${escapeAttr(product.image)}" alt="${escapeAttr(product.name)}" loading="lazy" />
           </button>
-          <button class="wish ${wished ? "on" : ""}" type="button" data-action="wish" data-id="${product.id}" aria-label="Lista e dëshirave">${icons.heart}</button>
+          <button class="wish ${wished ? "on" : ""}" type="button" data-action="wish" data-id="${product.id}" aria-pressed="${wished ? "true" : "false"}" aria-label="${escapeAttr(wishLabel(product, wished))}">${icons.heart}</button>
         </div>
         <div class="card-body">
           <div class="meta">${escapeHtml(product.categoryLabel)} · ${escapeHtml(product.size)}</div>
@@ -318,6 +332,18 @@ function renderDrawer() {
   let foot = "";
   let back = "";
 
+  if (state.drawer === "wishlist") {
+    const saved = wishlistProducts();
+    title = `Lista e dëshirave (${wishCount()})`;
+    body = saved.length
+      ? `<p class="wish-help">Këto produkte i keni ruajtur. Mund t’i shtoni në shportë ose t’i hiqni nga lista.</p>${saved.map(wishlistLine).join("")}`
+      : `<div class="empty-cart">
+          <strong>Lista e dëshirave është bosh.</strong>
+          <p>Shtypni zemrën te një produkt për ta ruajtur këtu.</p>
+        </div>`;
+    foot = `<button class="secondary" type="button" data-action="close-drawer">Vazhdo blerjet</button>`;
+  }
+
   if (state.drawer === "cart") {
     const lines = cartLines();
     title = `Shporta ime (${cartCount()})`;
@@ -365,7 +391,7 @@ function renderDrawer() {
         <h3>${escapeHtml(product.name)}</h3>
         ${product.description ? `<p class="desc">${escapeHtml(product.description)}</p>` : ""}
         <div class="product-detail-price">${formatPrice(product.price)}</div>
-        <button class="wish-detail ${wished ? "on" : ""}" type="button" data-action="wish" data-id="${product.id}">
+        <button class="wish-detail ${wished ? "on" : ""}" type="button" data-action="wish" data-id="${product.id}" aria-pressed="${wished ? "true" : "false"}">
           ${icons.heart} ${wished ? "Në listën e dëshirave" : "Shto në listën e dëshirave"}
         </button>
       </div>`;
@@ -420,6 +446,29 @@ function renderToast() {
   return `<div class="toast" id="toast"><span class="ok">✓</span><span>U shtua në shportë</span><button type="button" data-action="open-cart">Shiko shportën</button></div>`;
 }
 
+function wishlistLine(product) {
+  const priced = hasPrice(product);
+  const qty = state.cart[product.id] || 0;
+  return `<div class="line wish-line">
+    <img src="${escapeAttr(product.image)}" alt="${escapeAttr(product.name)}" />
+    <div>
+      <h3>${escapeHtml(product.name)}</h3>
+      <div class="sub">${escapeHtml(product.size)} · ${formatPrice(product.price)}</div>
+      ${product.offer ? `<div class="offer-badge">${escapeHtml(product.offer)}</div>` : ""}
+      ${
+        !priced
+          ? `<a class="add-btn call-btn" href="${phoneHref(state.config.phones[0])}">Telefono</a>`
+          : qty
+            ? qtyControl(product.id, qty)
+            : `<button class="add-btn" type="button" data-action="add" data-id="${product.id}">+ Shto</button>`
+      }
+    </div>
+    <div class="line-side">
+      <button class="trash" type="button" data-action="wish" data-id="${product.id}" aria-label="${escapeAttr(wishLabel(product, true))}">${icons.trash}</button>
+    </div>
+  </div>`;
+}
+
 function render() {
   const app = document.querySelector("#app");
   const active = document.activeElement;
@@ -453,8 +502,15 @@ function render() {
   }
 }
 
-function showToast() {
+function showToast(message = "U shtua në shportë", action = "open-cart", actionLabel = "Shiko shportën") {
   const toast = document.querySelector("#toast");
+  const text = toast.querySelector("span:nth-child(2)");
+  const button = toast.querySelector("button");
+  if (text) text.textContent = message;
+  if (button) {
+    button.dataset.action = action;
+    button.textContent = actionLabel;
+  }
   toast.classList.add("show");
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
@@ -625,16 +681,21 @@ function onClick(event) {
     state.category = id;
     render();
   }
-  if (action === "toggle-wish-filter") {
-    state.wishlistOnly = !state.wishlistOnly;
+  if (action === "open-wishlist") {
+    state.drawer = "wishlist";
     render();
   }
   if (action === "wish") {
-    state.wishlist = state.wishlist.includes(id)
+    const product = productById(id);
+    const removing = state.wishlist.includes(id);
+    state.wishlist = removing
       ? state.wishlist.filter((item) => item !== id)
       : [...state.wishlist, id];
     saveWish();
     render();
+    if (product && !removing && state.drawer !== "wishlist") {
+      showToast("U ruajt në listën e dëshirave", "open-wishlist", "Shiko listën");
+    }
   }
   if (action === "detail") {
     state.detailId = id;
@@ -707,8 +768,11 @@ function bootShop() {
     whatsappDisplay: CONTACT.whatsappDisplay,
   };
   const validIds = new Set(PRODUCTS.filter(hasPrice).map((product) => product.id));
+  const knownIds = new Set(PRODUCTS.map((product) => product.id));
   state.cart = Object.fromEntries(Object.entries(state.cart).filter(([id]) => validIds.has(id)));
+  state.wishlist = [...new Set(state.wishlist.filter((id) => knownIds.has(id)))];
   saveCart();
+  saveWish();
   state.ready = true;
   render();
 }

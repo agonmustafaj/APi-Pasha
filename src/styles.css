@@ -175,7 +175,8 @@ img {
 }
 
 .lang,
-.icon-btn {
+.icon-btn,
+.wish-btn {
   min-height: var(--tap);
   min-width: var(--tap);
   border: 0;
@@ -194,10 +195,53 @@ img {
   width: var(--tap);
 }
 
+.wish-btn {
+  position: relative;
+  padding: 0 12px;
+  background: #f4f6f8;
+}
+
+.wish-btn.has-items,
+.wish-btn.active {
+  background: #fdecec;
+  color: #c43333;
+}
+
+.wish-btn.has-items svg,
+.wish.on svg,
+.wish-detail.on svg {
+  fill: currentColor;
+}
+
+.icon-heart {
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.wish-count {
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #e24b4b;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 0 6px;
+}
+
 .icon-btn.active,
 .icon-btn:hover,
-.lang:hover {
-  background: #f4f6f8;
+.lang:hover,
+.wish-btn:hover {
+  background: #eceff3;
+}
+
+.wish-btn.has-items:hover,
+.wish-btn.active:hover {
+  background: #f8dcdc;
 }
 
 .icon-btn.filled svg {
@@ -557,9 +601,27 @@ img {
   color: #e24b4b;
 }
 
-.wish.on svg,
-.wish-detail.on svg {
-  fill: #e24b4b;
+.wish-help {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.wish-line .add-btn,
+.wish-line .qty {
+  margin-top: 8px;
+}
+
+.empty-cart strong {
+  display: block;
+  color: var(--navy);
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+.empty-cart p {
+  margin: 0;
 }
 
 .card-body {
@@ -1455,8 +1517,29 @@ a.primary {
     justify-content: center;
   }
 
-  .lang-label {
+  .lang-label,
+  .wish-label {
     display: none;
+  }
+
+  .wish-btn {
+    width: var(--tap);
+    padding: 0;
+  }
+
+  .wish-btn.has-items {
+    width: auto;
+    min-width: var(--tap);
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  .wish-btn .wish-count {
+    position: static;
+    min-width: 18px;
+    height: 18px;
+    font-size: 11px;
+    padding: 0 4px;
   }
 
   .header-actions {
@@ -1563,8 +1646,20 @@ a.primary {
   }
 
   .lang-label,
+  .wish-label,
   .cart-label {
     display: none;
+  }
+
+  .wish-btn {
+    width: var(--tap);
+    padding: 0;
+  }
+
+  .wish-btn.has-items {
+    width: auto;
+    min-width: var(--tap);
+    padding: 0 8px;
   }
 
   .cart-btn {
