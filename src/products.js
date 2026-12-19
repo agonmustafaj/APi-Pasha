@@ -251,7 +251,7 @@ export const PRODUCTS = [
   },
 ];
 
-export function formatPrice(value) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return "Çmimi me telefon";
+export function formatPrice(value, missingLabel = "Çmimi me telefon") {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return missingLabel;
   return `${Number(value).toFixed(2).replace(".", ",")} €`;
 }
