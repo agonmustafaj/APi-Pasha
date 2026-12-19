@@ -10,6 +10,8 @@ import { CONTACT } from "../src/products.js";
 import { loadConfig, whatsappDisplay } from "./config.js";
 import { db, mapProduct, uploadDir } from "./db.js";
 import { sendOrderEmail } from "./mail.js";
+import { sendGmailSmtp } from "./gmail-mail.js";
+import { handleOrderEmail } from "../worker/order-email.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -118,6 +120,25 @@ app.get("/api/config", (_req, res) => {
 app.get("/api/products", (_req, res) => {
   const rows = db.prepare("SELECT * FROM products ORDER BY sort_order ASC, name ASC").all();
   res.json(rows.map(mapProduct));
+});
+
+app.post("/api/order-email", orderLimiter, async (req, res) => {
+  const request = new Request(`http://127.0.0.1${req.originalUrl}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(req.body || {}),
+  });
+  const response = await handleOrderEmail(
+    request,
+    {
+      GMAIL_USER: process.env.GMAIL_USER,
+      GMAIL_APP_PASSWORD: process.env.GMAIL_APP_PASSWORD,
+    },
+    sendGmailSmtp
+  );
+  res.status(response.status);
+  response.headers.forEach((value, key) => res.setHeader(key, value));
+  res.send(await response.text());
 });
 
 app.post("/api/orders", orderLimiter, async (req, res) => {

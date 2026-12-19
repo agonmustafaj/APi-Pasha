@@ -54,9 +54,11 @@ const state = {
   cart: loadJson(CART_KEY, {}),
   wishlist: loadJson(WISH_KEY, []),
   drawer: null,
+  detailId: null,
   order: loadJson(ORDER_KEY, null),
   checkout: { customerName: "", phone: "", address: "", location: "" },
   checkoutError: "",
+  emailStatus: "",
   submitting: false,
   toastTimer: null,
   ready: true,
@@ -161,10 +163,10 @@ function renderHeader() {
         <input id="search" type="search" placeholder="Kërko produkte..." value="${escapeAttr(state.query)}" />
       </label>
       <div class="header-actions">
-        <button class="lang" type="button" aria-label="Gjuha">${icons.globe} SQ</button>
+        <button class="lang" type="button" aria-label="Gjuha">${icons.globe}<span class="lang-label">SQ</span></button>
         <button class="icon-btn ${state.wishlistOnly ? "active filled" : ""}" type="button" data-action="toggle-wish-filter" aria-label="Lista e dëshirave">${icons.heart}</button>
-        <button class="cart-btn" type="button" data-action="open-cart">
-          ${icons.cart} Shporta <span class="cart-count">${cartCount()}</span>
+        <button class="cart-btn" type="button" data-action="open-cart" aria-label="Shporta">
+          ${icons.cart} <span class="cart-label">Shporta</span> <span class="cart-count">${cartCount()}</span>
         </button>
       </div>
     </div>
@@ -233,12 +235,14 @@ function renderCatalog() {
       const priced = hasPrice(product);
       return `<article class="card">
         <div class="card-media">
-          <img src="${escapeAttr(product.image)}" alt="${escapeAttr(product.name)}" loading="lazy" />
+          <button class="card-open" type="button" data-action="detail" data-id="${product.id}" aria-label="Shiko ${escapeAttr(product.name)}">
+            <img src="${escapeAttr(product.image)}" alt="${escapeAttr(product.name)}" loading="lazy" />
+          </button>
           <button class="wish ${wished ? "on" : ""}" type="button" data-action="wish" data-id="${product.id}" aria-label="Lista e dëshirave">${icons.heart}</button>
         </div>
         <div class="card-body">
           <div class="meta">${escapeHtml(product.categoryLabel)} · ${escapeHtml(product.size)}</div>
-          <h3>${escapeHtml(product.name)}</h3>
+          <h3><button class="card-title" type="button" data-action="detail" data-id="${product.id}">${escapeHtml(product.name)}</button></h3>
           ${product.offer ? `<div class="offer-badge">${escapeHtml(product.offer)}</div>` : ""}
           ${product.description ? `<p class="desc">${escapeHtml(product.description)}</p>` : ""}
           <div class="card-foot">
@@ -293,11 +297,10 @@ function renderVisit() {
     <div>
       <h2>Dyqani në Klinë</h2>
       <p>APIPASHA SH.P.K., ${escapeHtml(state.config.location)}</p>
-      <p>${phones}</p>
+      <p class="visit-phones">${phones}</p>
       <p><a href="https://wa.me/${state.config.whatsappNumber}" target="_blank" rel="noopener noreferrer">WhatsApp ${escapeHtml(state.config.whatsappDisplay || CONTACT.whatsappDisplay)}</a></p>
-      <p>
+      <p class="visit-social">
         <a href="${state.config.facebookUrl}" target="_blank" rel="noopener noreferrer">Facebook ${escapeHtml(state.config.handle)}</a>
-        ·
         <a href="${state.config.instagramUrl}" target="_blank" rel="noopener noreferrer">Instagram ${escapeHtml(state.config.handle)}</a>
       </p>
     </div>
@@ -365,12 +368,42 @@ function renderDrawer() {
         <label>Telefoni<input name="phone" required value="${escapeAttr(state.checkout.phone)}" /></label>
         <label>Adresa e dorëzimit<input name="address" required minlength="5" value="${escapeAttr(state.checkout.address)}" /></label>
         <label>Vendndodhja<input name="location" required minlength="2" value="${escapeAttr(state.checkout.location)}" placeholder="Qyteti ose fshati" /></label>
-        <div class="pay-option selected"><span>Para në dorëzim</span><span class="radio"></span></div>
         ${state.checkoutError ? `<p class="form-error">${escapeHtml(state.checkoutError)}</p>` : ""}
       </form>`;
-    foot = `<div class="total-row"><span>Gjithsej</span><strong>${formatPrice(cartTotal())}</strong></div>
+    foot = `<div class="pay-option selected"><span>Para në dorëzim</span><span class="radio"></span></div>
+      <div class="total-row"><span>Gjithsej</span><strong>${formatPrice(cartTotal())}</strong></div>
       <div class="hint">Pa llogari klienti. Porosia dërgohet si mysafir.</div>
       <button class="primary" type="button" data-action="submit-order" ${state.submitting ? "disabled" : ""}>${state.submitting ? "Duke dërguar..." : "Dërgo porosinë"}</button>`;
+  }
+
+  if (state.drawer === "product") {
+    const product = productById(state.detailId);
+    if (product) {
+      const qty = state.cart[product.id] || 0;
+      const wished = state.wishlist.includes(product.id);
+      const priced = hasPrice(product);
+      title = "Detajet e produktit";
+      back = `<button class="back" type="button" data-action="close-drawer" aria-label="Kthehu">‹</button>`;
+      body = `<div class="product-detail">
+        <div class="product-detail-media">
+          <img src="${escapeAttr(product.image)}" alt="${escapeAttr(product.name)}" />
+        </div>
+        <div class="meta">${escapeHtml(product.categoryLabel)} · ${escapeHtml(product.size)}</div>
+        <h3>${escapeHtml(product.name)}</h3>
+        ${product.offer ? `<div class="offer-badge">${escapeHtml(product.offer)}</div>` : ""}
+        ${product.description ? `<p class="desc">${escapeHtml(product.description)}</p>` : ""}
+        <div class="product-detail-price">${formatPrice(product.price)}</div>
+        <button class="wish-detail ${wished ? "on" : ""}" type="button" data-action="wish" data-id="${product.id}">
+          ${icons.heart} ${wished ? "Në listën e dëshirave" : "Shto në listën e dëshirave"}
+        </button>
+      </div>`;
+      foot = priced
+        ? qty
+          ? `<div class="detail-qty">${qtyControl(product.id, qty)}</div>
+             <button class="primary" type="button" data-action="open-cart">Shiko shportën</button>`
+          : `<button class="primary" type="button" data-action="add" data-id="${product.id}">+ Shto në shportë</button>`
+        : `<a class="primary" href="${phoneHref(state.config.phones[0])}">Telefono për çmimin</a>`;
+    }
   }
 
   if (state.drawer === "confirm" && state.order) {
@@ -381,6 +414,7 @@ function renderDrawer() {
         <div class="order-id">${escapeHtml(state.order.id)}</div>
         <p>Do t'ju kontaktojmë për dërgesën. Pagesa bëhet në dorëzim.</p>
         <p>WhatsApp hapet me tekstin e porosisë dhe lidhjen e fotos së çdo produkti. WhatsApp nuk mund ta bashkëngjisë foton. Fotot mbeten edhe këtu.</p>
+        ${emailStatusMarkup()}
       </div>
       ${state.order.items.map((line) => lineMarkup({ ...line, id: line.productId }, { showSize: false })).join("")}
       <div class="total-row" style="margin-top:14px"><span>Gjithsej</span><strong>${formatPrice(state.order.total)}</strong></div>
@@ -390,7 +424,7 @@ function renderDrawer() {
   }
 
   return `<div class="overlay ${open ? "show" : ""}" data-action="close-drawer"></div>
-    <aside class="drawer ${open ? "show" : ""}" aria-hidden="${open ? "false" : "true"}">
+    <aside class="drawer ${open ? "show" : ""}" data-drawer="${escapeAttr(state.drawer || "")}" aria-hidden="${open ? "false" : "true"}" role="dialog" aria-modal="${open ? "true" : "false"}" aria-label="${escapeAttr(title)}">
       <div class="drawer-head">
         <div class="left">${back}<h2>${title}</h2></div>
         <button class="close" type="button" data-action="close-drawer" aria-label="Mbyll">✕</button>
@@ -404,7 +438,7 @@ function renderContactButtons() {
   const whatsapp = state.config.whatsappNumber
     ? `<a class="whatsapp" href="https://wa.me/${state.config.whatsappNumber}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`
     : "";
-  return `<div class="contact-fabs">
+  return `<div class="contact-fabs ${state.drawer ? "is-hidden" : ""}">
     ${whatsapp}
     <a class="call-fab" href="${phoneHref(state.config.phones[0])}">Telefono</a>
   </div>`;
@@ -420,7 +454,7 @@ function render() {
   const focusId = active?.id;
   const focusName = active?.name;
   const cursor = active?.selectionStart;
-  app.innerHTML = `<div class="page">
+  app.innerHTML = `<div class="page ${state.drawer ? "drawer-open" : ""}">
     ${renderHeader()}
     <main>
       ${renderLanding()}
@@ -506,6 +540,44 @@ function orderWhatsAppUrl(order) {
   return `https://wa.me/${number}?text=${encodeURIComponent(orderWhatsAppText(order))}`;
 }
 
+function emailStatusMarkup() {
+  if (state.emailStatus === "sending") {
+    return `<p class="email-status pending">Duke dërguar email-in e porosisë te dyqani...</p>`;
+  }
+  if (state.emailStatus === "sent") {
+    return `<p class="email-status sent">Email-i i porosisë u dërgua te dyqani.</p>`;
+  }
+  if (state.emailStatus === "failed") {
+    return `<p class="email-status failed">Email-i nuk u dërgua. Porosia vazhdon me WhatsApp. Shtypni butonin më poshtë nëse WhatsApp nuk u hap.</p>`;
+  }
+  return "";
+}
+
+async function notifyOrderEmail(order) {
+  state.emailStatus = "sending";
+  if (state.drawer === "confirm") render();
+  try {
+    const response = await fetch("/api/order-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: order.id,
+        customerName: order.customerName,
+        phone: order.phone,
+        address: order.address,
+        location: order.location,
+        paymentMethod: "cash_on_delivery",
+        items: order.items.map((item) => ({ productId: item.productId, qty: item.qty })),
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    state.emailStatus = response.ok && data.ok ? "sent" : "failed";
+  } catch {
+    state.emailStatus = "failed";
+  }
+  if (state.drawer === "confirm" && state.order?.id === order.id) render();
+}
+
 function readCheckoutForm() {
   const form = document.querySelector("#checkout-form");
   if (!form) return;
@@ -565,9 +637,11 @@ function submitOrder() {
   saveCart();
   state.drawer = "confirm";
   state.checkoutError = "";
+  state.emailStatus = "sending";
   state.submitting = false;
   window.open(orderWhatsAppUrl(order), "_blank", "noopener");
   render();
+  notifyOrderEmail(order);
 }
 
 function onClick(event) {
@@ -592,6 +666,11 @@ function onClick(event) {
     saveWish();
     render();
   }
+  if (action === "detail") {
+    state.detailId = id;
+    state.drawer = "product";
+    render();
+  }
   if (action === "add") addToCart(id);
   if (action === "inc") setQty(id, (state.cart[id] || 0) + 1);
   if (action === "dec") setQty(id, (state.cart[id] || 0) - 1);
@@ -607,6 +686,7 @@ function onClick(event) {
   if (action === "submit-order") submitOrder();
   if (action === "close-drawer") {
     state.drawer = null;
+    state.detailId = null;
     render();
   }
 }
