@@ -28,13 +28,6 @@ const categoryIcons = {
   pajisje: icons.tool,
 };
 
-const OFFERS = [
-  { src: "/offers/offer-lulesh.jpg", alt: "Ofertë Mjaltë Lulesh, 1 kg + 300 g gratis" },
-  { src: "/offers/offer-bagrem.jpg", alt: "Ofertë Mjaltë Bagremi, 1 kg + 300 g gratis" },
-  { src: "/offers/offer-geshtenje.jpg", alt: "Ofertë Mjaltë Gështenje, 1 kg + 300 g gratis" },
-  { src: "/offers/offer-hoje.jpg", alt: "Ofertë Mjaltë me Hoje, 1 kg + 300 g gratis" },
-];
-
 const state = {
   products: PRODUCTS,
   config: {
@@ -181,13 +174,7 @@ function renderLanding() {
     <div class="wrap landing-grid">
       <div class="landing-copy">
         <div class="kicker">${icons.pin} APIPASHA SH.P.K. · KLINË, KOSOVË</div>
-        <h1>Dyqan bletarie në Klinë</h1>
-        <p>APIPASHA shet mjaltë dhe produkte për bletarinë: ushqim për bletë, materiale dhe pajisje. Dyqani është në Klinë, Kosovë.</p>
-        <ul class="landing-facts">
-          <li><strong>Mjaltë</strong><span>Lulesh, bagremi, gështenjë dhe mjaltë me hoje.</span></li>
-          <li><strong>Për bletarinë</strong><span>Ushqim, materiale koshereje dhe pajisje.</span></li>
-          <li><strong>Vendndodhja</strong><span>${escapeHtml(state.config.location)}</span></li>
-        </ul>
+        <h1>Dyqani Bletaris Online APiPASHA</h1>
         <div class="landing-contact">
           <div class="landing-phones">${phones}</div>
           <a class="landing-whatsapp" href="https://wa.me/${state.config.whatsappNumber}" target="_blank" rel="noopener noreferrer">WhatsApp ${escapeHtml(state.config.whatsappDisplay || CONTACT.whatsappDisplay)}</a>
@@ -214,18 +201,6 @@ function renderShipping() {
   </section>`;
 }
 
-function renderOffers() {
-  return `<section class="wrap offers" id="oferta">
-    <div class="catalog-head">
-      <h2>Oferta speciale</h2>
-      <div class="sample-note">1 kg + 300 g GRATIS</div>
-    </div>
-    <div class="offer-grid">
-      ${OFFERS.map((offer) => `<img src="${offer.src}" alt="${escapeAttr(offer.alt)}" loading="lazy" />`).join("")}
-    </div>
-  </section>`;
-}
-
 function renderCatalog() {
   const products = filteredProducts();
   const cards = products
@@ -243,7 +218,6 @@ function renderCatalog() {
         <div class="card-body">
           <div class="meta">${escapeHtml(product.categoryLabel)} · ${escapeHtml(product.size)}</div>
           <h3><button class="card-title" type="button" data-action="detail" data-id="${product.id}">${escapeHtml(product.name)}</button></h3>
-          ${product.offer ? `<div class="offer-badge">${escapeHtml(product.offer)}</div>` : ""}
           ${product.description ? `<p class="desc">${escapeHtml(product.description)}</p>` : ""}
           <div class="card-foot">
             <div class="price">${formatPrice(product.price)}</div>
@@ -328,7 +302,6 @@ function lineMarkup(line, { showSize = true, editable = false } = {}) {
     <div>
       <h3>${escapeHtml(line.name)}</h3>
       <div class="sub">${showSize ? `${escapeHtml(line.size)} · ` : ""}${line.qty} × ${formatPrice(line.price)}</div>
-      ${line.offer ? `<div class="offer-badge">${escapeHtml(line.offer)}</div>` : ""}
       ${editable ? qtyControl(line.productId || line.id, line.qty) : ""}
     </div>
     <div class="line-side">
@@ -390,7 +363,6 @@ function renderDrawer() {
         </div>
         <div class="meta">${escapeHtml(product.categoryLabel)} · ${escapeHtml(product.size)}</div>
         <h3>${escapeHtml(product.name)}</h3>
-        ${product.offer ? `<div class="offer-badge">${escapeHtml(product.offer)}</div>` : ""}
         ${product.description ? `<p class="desc">${escapeHtml(product.description)}</p>` : ""}
         <div class="product-detail-price">${formatPrice(product.price)}</div>
         <button class="wish-detail ${wished ? "on" : ""}" type="button" data-action="wish" data-id="${product.id}">
@@ -459,7 +431,6 @@ function render() {
     <main>
       ${renderLanding()}
       ${renderShipping()}
-      ${renderOffers()}
       ${renderCatalog()}
       ${renderVisit()}
     </main>
@@ -628,7 +599,6 @@ function submitOrder() {
       price: line.price,
       qty: line.qty,
       image: line.image,
-      offer: line.offer || "",
     })),
   };
   state.order = order;

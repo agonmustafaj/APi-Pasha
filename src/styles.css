@@ -252,47 +252,17 @@ img {
 .landing-photo,
 .card,
 .visit > *,
-.offer-grid,
 .shipping-inner {
   min-width: 0;
 }
 
 .landing-copy h1 {
-  margin: 10px 0 14px;
+  margin: 10px 0 18px;
   font-size: clamp(32px, 5vw, 58px);
   line-height: 1.05;
   color: var(--navy);
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
-}
-
-.landing-copy p {
-  margin: 0 0 18px;
-  max-width: 38rem;
-  color: #3d4a63;
-  font-size: 18px;
-  line-height: 1.5;
-}
-
-.landing-facts {
-  list-style: none;
-  margin: 0 0 20px;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-
-.landing-facts li {
-  display: grid;
-  gap: 2px;
-}
-
-.landing-facts strong {
-  color: var(--navy);
-}
-
-.landing-facts span {
-  color: var(--muted);
 }
 
 .landing-contact {
@@ -428,7 +398,6 @@ img {
 }
 
 #catalog,
-#oferta,
 #porosit,
 #dyqani {
   scroll-margin-top: calc(var(--header-h) + 16px + var(--safe-top));
@@ -1122,35 +1091,6 @@ a.primary {
   padding: 48px 12px;
 }
 
-.offers {
-  margin-bottom: 36px;
-}
-
-.offer-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.offer-grid img {
-  width: 100%;
-  height: auto;
-  border-radius: 16px;
-  background: #fff8ea;
-}
-
-.offer-badge {
-  display: inline-flex;
-  width: fit-content;
-  max-width: 100%;
-  background: #fff4cc;
-  color: #8a5a00;
-  border-radius: 999px;
-  padding: 4px 8px;
-  font-size: 12px;
-  font-weight: 800;
-}
-
 .desc {
   margin: 0;
   color: var(--muted);
@@ -1338,10 +1278,6 @@ a.primary {
     justify-self: end;
   }
 
-  .offer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .landing-grid {
     grid-template-columns: 1fr;
   }
@@ -1434,15 +1370,9 @@ a.primary {
     margin: 8px 0 10px;
   }
 
-  .landing-copy p,
   .shipping-lead {
     font-size: 16px;
     margin-bottom: 10px;
-  }
-
-  .landing-facts {
-    gap: 6px;
-    margin-bottom: 12px;
   }
 
   .notice {
@@ -1479,13 +1409,9 @@ a.primary {
     padding: 12px 16px;
   }
 
-  .offer-grid {
-    grid-template-columns: 1fr;
-  }
-
   .brand img {
-    height: 36px;
-    max-width: min(148px, 46vw);
+    height: 46px;
+    max-width: min(188px, calc(100vw - 188px));
   }
 
   .card-media img,
@@ -1553,13 +1479,7 @@ a.primary {
 
   .landing-copy h1 {
     font-size: 26px;
-    margin: 6px 0 8px;
-  }
-
-  .landing-copy p {
-    font-size: 15px;
-    line-height: 1.4;
-    margin-bottom: 8px;
+    margin: 6px 0 12px;
   }
 
   .kicker {
@@ -1568,19 +1488,8 @@ a.primary {
   }
 
   .brand img {
-    height: 32px;
-    max-width: 118px;
-  }
-
-  .landing-facts {
-    display: grid;
-    gap: 4px;
-    margin-bottom: 10px;
-  }
-
-  .landing-facts span {
-    font-size: 13px;
-    line-height: 1.3;
+    height: 42px;
+    max-width: 136px;
   }
 
   .landing-contact {

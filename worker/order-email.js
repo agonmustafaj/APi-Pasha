@@ -87,7 +87,6 @@ export function validateOrderPayload(payload) {
       price: product.price,
       qty,
       image: product.image,
-      offer: product.offer || "",
     });
   }
 
