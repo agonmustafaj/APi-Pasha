@@ -8,6 +8,7 @@ export const CATEGORIES = [
 
 export const CONTACT = {
   phones: ["049 479 992", "044 221 586"],
+  email: "api.pasha03@gmail.com",
   whatsappNumber: "38349479992",
   whatsappDisplay: "+383 49 479 992",
   facebookUrl: "https://www.facebook.com/APiPASHAhoney",
