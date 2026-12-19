@@ -17,8 +17,6 @@ export const CONTACT = {
   siteUrl: "https://api-pasha.agonmustafaj01.workers.dev",
 };
 
-const HONEY_OFFER = "1 kg + 300 g GRATIS";
-
 export const PRODUCTS = [
   {
     id: "mjalt-lulesh",
@@ -27,8 +25,8 @@ export const PRODUCTS = [
     categoryLabel: "Mjaltë",
     size: "1 kg",
     price: 12,
-    offer: HONEY_OFFER,
-    description: "Mjaltë lulesh. Oferta: 1 kg + 300 g gratis.",
+    offer: "",
+    description: "Mjaltë lulesh.",
     image: "/images/mjalt-lulesh.jpg",
   },
   {
@@ -71,8 +69,8 @@ export const PRODUCTS = [
     categoryLabel: "Mjaltë",
     size: "1 kg",
     price: 14,
-    offer: HONEY_OFFER,
-    description: "Mjaltë bagremi. Oferta: 1 kg + 300 g gratis.",
+    offer: "",
+    description: "Mjaltë bagremi.",
     image: "/images/mjalt-bagremi.jpg",
   },
   {
@@ -115,8 +113,8 @@ export const PRODUCTS = [
     categoryLabel: "Mjaltë",
     size: "1 kg",
     price: 16,
-    offer: HONEY_OFFER,
-    description: "Mjaltë gështenje. Oferta: 1 kg + 300 g gratis.",
+    offer: "",
+    description: "Mjaltë gështenje.",
     image: "/images/mjalt-geshtenje.jpg",
   },
   {
@@ -203,8 +201,8 @@ export const PRODUCTS = [
     categoryLabel: "Mjaltë",
     size: "1 kg",
     price: null,
-    offer: HONEY_OFFER,
-    description: "Mjaltë me hoje. Oferta: 1 kg + 300 g gratis. Çmimi jepet me telefon.",
+    offer: "",
+    description: "Mjaltë me hoje. Çmimi jepet me telefon.",
     image: "/images/mjalt-hoje.jpg",
   },
   {

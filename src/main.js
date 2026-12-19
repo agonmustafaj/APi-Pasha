@@ -28,13 +28,6 @@ const categoryIcons = {
   pajisje: icons.tool,
 };
 
-const OFFERS = [
-  { src: "/offers/offer-lulesh.jpg", alt: "Ofertë Mjaltë Lulesh, 1 kg + 300 g gratis" },
-  { src: "/offers/offer-bagrem.jpg", alt: "Ofertë Mjaltë Bagremi, 1 kg + 300 g gratis" },
-  { src: "/offers/offer-geshtenje.jpg", alt: "Ofertë Mjaltë Gështenje, 1 kg + 300 g gratis" },
-  { src: "/offers/offer-hoje.jpg", alt: "Ofertë Mjaltë me Hoje, 1 kg + 300 g gratis" },
-];
-
 const state = {
   products: PRODUCTS,
   config: {
@@ -58,6 +51,7 @@ const state = {
   order: loadJson(ORDER_KEY, null),
   checkout: { customerName: "", phone: "", address: "", location: "" },
   checkoutError: "",
+  emailStatus: "",
   submitting: false,
   toastTimer: null,
   ready: true,
@@ -180,13 +174,7 @@ function renderLanding() {
     <div class="wrap landing-grid">
       <div class="landing-copy">
         <div class="kicker">${icons.pin} APIPASHA SH.P.K. · KLINË, KOSOVË</div>
-        <h1>Dyqan bletarie në Klinë</h1>
-        <p>APIPASHA shet mjaltë dhe produkte për bletarinë: ushqim për bletë, materiale dhe pajisje. Dyqani është në Klinë, Kosovë.</p>
-        <ul class="landing-facts">
-          <li><strong>Mjaltë</strong><span>Lulesh, bagremi, gështenjë dhe mjaltë me hoje.</span></li>
-          <li><strong>Për bletarinë</strong><span>Ushqim, materiale koshereje dhe pajisje.</span></li>
-          <li><strong>Vendndodhja</strong><span>${escapeHtml(state.config.location)}</span></li>
-        </ul>
+        <h1>Dyqani Bletaris Online APiPASHA</h1>
         <div class="landing-contact">
           <div class="landing-phones">${phones}</div>
           <a class="landing-whatsapp" href="https://wa.me/${state.config.whatsappNumber}" target="_blank" rel="noopener noreferrer">WhatsApp ${escapeHtml(state.config.whatsappDisplay || CONTACT.whatsappDisplay)}</a>
@@ -213,18 +201,6 @@ function renderShipping() {
   </section>`;
 }
 
-function renderOffers() {
-  return `<section class="wrap offers" id="oferta">
-    <div class="catalog-head">
-      <h2>Oferta speciale</h2>
-      <div class="sample-note">1 kg + 300 g GRATIS</div>
-    </div>
-    <div class="offer-grid">
-      ${OFFERS.map((offer) => `<img src="${offer.src}" alt="${escapeAttr(offer.alt)}" loading="lazy" />`).join("")}
-    </div>
-  </section>`;
-}
-
 function renderCatalog() {
   const products = filteredProducts();
   const cards = products
@@ -242,7 +218,6 @@ function renderCatalog() {
         <div class="card-body">
           <div class="meta">${escapeHtml(product.categoryLabel)} · ${escapeHtml(product.size)}</div>
           <h3><button class="card-title" type="button" data-action="detail" data-id="${product.id}">${escapeHtml(product.name)}</button></h3>
-          ${product.offer ? `<div class="offer-badge">${escapeHtml(product.offer)}</div>` : ""}
           ${product.description ? `<p class="desc">${escapeHtml(product.description)}</p>` : ""}
           <div class="card-foot">
             <div class="price">${formatPrice(product.price)}</div>
@@ -327,7 +302,6 @@ function lineMarkup(line, { showSize = true, editable = false } = {}) {
     <div>
       <h3>${escapeHtml(line.name)}</h3>
       <div class="sub">${showSize ? `${escapeHtml(line.size)} · ` : ""}${line.qty} × ${formatPrice(line.price)}</div>
-      ${line.offer ? `<div class="offer-badge">${escapeHtml(line.offer)}</div>` : ""}
       ${editable ? qtyControl(line.productId || line.id, line.qty) : ""}
     </div>
     <div class="line-side">
@@ -389,7 +363,6 @@ function renderDrawer() {
         </div>
         <div class="meta">${escapeHtml(product.categoryLabel)} · ${escapeHtml(product.size)}</div>
         <h3>${escapeHtml(product.name)}</h3>
-        ${product.offer ? `<div class="offer-badge">${escapeHtml(product.offer)}</div>` : ""}
         ${product.description ? `<p class="desc">${escapeHtml(product.description)}</p>` : ""}
         <div class="product-detail-price">${formatPrice(product.price)}</div>
         <button class="wish-detail ${wished ? "on" : ""}" type="button" data-action="wish" data-id="${product.id}">
@@ -413,6 +386,7 @@ function renderDrawer() {
         <div class="order-id">${escapeHtml(state.order.id)}</div>
         <p>Do t'ju kontaktojmë për dërgesën. Pagesa bëhet në dorëzim.</p>
         <p>WhatsApp hapet me tekstin e porosisë dhe lidhjen e fotos së çdo produkti. WhatsApp nuk mund ta bashkëngjisë foton. Fotot mbeten edhe këtu.</p>
+        ${emailStatusMarkup()}
       </div>
       ${state.order.items.map((line) => lineMarkup({ ...line, id: line.productId }, { showSize: false })).join("")}
       <div class="total-row" style="margin-top:14px"><span>Gjithsej</span><strong>${formatPrice(state.order.total)}</strong></div>
@@ -457,7 +431,6 @@ function render() {
     <main>
       ${renderLanding()}
       ${renderShipping()}
-      ${renderOffers()}
       ${renderCatalog()}
       ${renderVisit()}
     </main>
@@ -538,6 +511,44 @@ function orderWhatsAppUrl(order) {
   return `https://wa.me/${number}?text=${encodeURIComponent(orderWhatsAppText(order))}`;
 }
 
+function emailStatusMarkup() {
+  if (state.emailStatus === "sending") {
+    return `<p class="email-status pending">Duke dërguar email-in e porosisë te dyqani...</p>`;
+  }
+  if (state.emailStatus === "sent") {
+    return `<p class="email-status sent">Email-i i porosisë u dërgua te dyqani.</p>`;
+  }
+  if (state.emailStatus === "failed") {
+    return `<p class="email-status failed">Email-i nuk u dërgua. Porosia vazhdon me WhatsApp. Shtypni butonin më poshtë nëse WhatsApp nuk u hap.</p>`;
+  }
+  return "";
+}
+
+async function notifyOrderEmail(order) {
+  state.emailStatus = "sending";
+  if (state.drawer === "confirm") render();
+  try {
+    const response = await fetch("/api/order-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: order.id,
+        customerName: order.customerName,
+        phone: order.phone,
+        address: order.address,
+        location: order.location,
+        paymentMethod: "cash_on_delivery",
+        items: order.items.map((item) => ({ productId: item.productId, qty: item.qty })),
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    state.emailStatus = response.ok && data.ok ? "sent" : "failed";
+  } catch {
+    state.emailStatus = "failed";
+  }
+  if (state.drawer === "confirm" && state.order?.id === order.id) render();
+}
+
 function readCheckoutForm() {
   const form = document.querySelector("#checkout-form");
   if (!form) return;
@@ -588,7 +599,6 @@ function submitOrder() {
       price: line.price,
       qty: line.qty,
       image: line.image,
-      offer: line.offer || "",
     })),
   };
   state.order = order;
@@ -597,9 +607,11 @@ function submitOrder() {
   saveCart();
   state.drawer = "confirm";
   state.checkoutError = "";
+  state.emailStatus = "sending";
   state.submitting = false;
   window.open(orderWhatsAppUrl(order), "_blank", "noopener");
   render();
+  notifyOrderEmail(order);
 }
 
 function onClick(event) {
