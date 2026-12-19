@@ -45,6 +45,7 @@ const state = {
   products: PRODUCTS,
   config: {
     phones: CONTACT.phones,
+    email: CONTACT.email,
     facebookUrl: CONTACT.facebookUrl,
     instagramUrl: CONTACT.instagramUrl,
     handle: CONTACT.handle,
@@ -217,6 +218,10 @@ function phoneHref(phone) {
   return `tel:${phone.replace(/\s+/g, "")}`;
 }
 
+function emailHref(email = state.config.email || CONTACT.email) {
+  return `mailto:${email}`;
+}
+
 function socialLink(url, label, icon) {
   if (!url) {
     return `<span class="social-icon" aria-label="${escapeAttr(label)}">${icon}</span>`;
@@ -339,7 +344,7 @@ function renderCatalog() {
             <div class="price">${formatPrice(product.price)}</div>
             ${
               !priced
-                ? `<a class="add-btn call-btn" href="${phoneHref(state.config.phones[0])}">${escapeHtml(tr("call"))}</a>`
+                ? `<a class="add-btn call-btn" href="${emailHref()}">${escapeHtml(tr("email"))}</a>`
                 : qty
                   ? qtyControl(product.id, qty)
                   : `<button class="add-btn" type="button" data-action="add" data-id="${product.id}">${escapeHtml(tr("add"))}</button>`
@@ -507,7 +512,7 @@ function renderDrawer() {
           ? `<div class="detail-qty">${qtyControl(product.id, qty)}</div>
              <button class="primary" type="button" data-action="open-cart">${escapeHtml(tr("viewCart"))}</button>`
           : `<button class="primary" type="button" data-action="add" data-id="${product.id}">${escapeHtml(tr("addToCart"))}</button>`
-        : `<a class="primary" href="${phoneHref(state.config.phones[0])}">${escapeHtml(tr("callForPrice"))}</a>`;
+        : `<a class="primary" href="${emailHref()}">${escapeHtml(tr("emailForPrice"))}</a>`;
     }
   }
 
@@ -545,7 +550,7 @@ function renderContactButtons() {
     : "";
   return `<div class="contact-fabs ${state.drawer ? "is-hidden" : ""}">
     ${whatsapp}
-    <a class="call-fab" href="${phoneHref(state.config.phones[0])}">${escapeHtml(tr("call"))}</a>
+    <a class="call-fab" href="${emailHref()}">${escapeHtml(tr("email"))}</a>
   </div>`;
 }
 
@@ -564,7 +569,7 @@ function wishlistLine(product) {
       ${product.offer ? `<div class="offer-badge">${escapeHtml(product.offer)}</div>` : ""}
       ${
         !priced
-          ? `<a class="add-btn call-btn" href="${phoneHref(state.config.phones[0])}">${escapeHtml(tr("call"))}</a>`
+          ? `<a class="add-btn call-btn" href="${emailHref()}">${escapeHtml(tr("email"))}</a>`
           : qty
             ? qtyControl(product.id, qty)
             : `<button class="add-btn" type="button" data-action="add" data-id="${product.id}">${escapeHtml(tr("add"))}</button>`
@@ -907,6 +912,7 @@ function bootShop() {
   state.config = {
     ...state.config,
     phones: CONTACT.phones,
+    email: CONTACT.email,
     facebookUrl: CONTACT.facebookUrl,
     instagramUrl: CONTACT.instagramUrl,
     handle: CONTACT.handle,
