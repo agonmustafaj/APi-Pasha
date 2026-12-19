@@ -1385,6 +1385,9 @@ a.primary {
     overflow: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
+    scroll-padding-bottom: 16px;
+    background: var(--page);
+    margin-bottom: 12px;
   }
 
   .grid {
@@ -1436,10 +1439,11 @@ a.primary {
     display: flex;
     gap: 8px;
     flex-shrink: 0;
-    padding: 8px 12px calc(8px + var(--safe-bottom));
-    background: rgba(255, 255, 255, 0.96);
+    z-index: 30;
+    margin-top: 0;
+    padding: 10px 12px calc(10px + var(--safe-bottom));
+    background: #fff;
     border-top: 1px solid var(--line);
-    backdrop-filter: blur(10px);
   }
 
   .whatsapp,
@@ -1478,7 +1482,11 @@ a.primary {
   }
 
   #catalog {
-    padding-bottom: 16px;
+    padding-bottom: 20px;
+  }
+
+  .card {
+    scroll-margin-bottom: 16px;
   }
 
   .footer {
