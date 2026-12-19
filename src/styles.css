@@ -725,12 +725,52 @@ img {
   padding: 4px 0;
 }
 
-.visit-social,
 .visit-phones {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
   align-items: center;
+}
+
+.social-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.landing-contact .social-icons,
+.visit .social-icons {
+  margin-top: 12px;
+}
+
+.social-icon {
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f4f6f8;
+  color: var(--navy);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.social-icon:hover {
+  background: #e8ebf0;
+}
+
+.visit a.social-icon,
+.footer a.social-icon,
+.landing-contact a.social-icon {
+  min-height: var(--tap);
+  padding: 0;
+  text-decoration: none;
+}
+
+.footer .social-icons {
+  justify-content: center;
 }
 
 .toast {
@@ -1385,6 +1425,10 @@ a.primary {
   .footer-inner {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .footer .social-icons {
+    justify-content: flex-start;
   }
 
   .filters {

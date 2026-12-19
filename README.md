@@ -34,7 +34,7 @@ Pas porosisë, faqja hap WhatsApp te +383 49 479 992 me tekstin e porosisë dhe 
 
 Email-i i porosisë dërgohet veçmas, te `api.pasha03@gmail.com`, nga llogaria Gmail. Përmban numrin e porosisë, produktet, sasitë, totalin, emrin, telefonin, adresën, vendndodhjen, pagesën në dorëzim dhe lidhjet e fotove. Nëse email-i dështon, klienti e sheh rezultatin dhe mund ta përfundojë porosinë në WhatsApp.
 
-Telefonat publikë mbeten 049 479 992 dhe 044 221 586. WhatsApp për bisedë dhe porosi është +383 49 479 992. Facebook dhe Instagram: `apipasha_honey`.
+Telefonat publikë mbeten 049 479 992 dhe 044 221 586. WhatsApp për bisedë dhe porosi është +383 49 479 992. Facebook: `https://www.facebook.com/APiPASHAhoney`. Instagram: `https://www.instagram.com/apipasha_honey/`.
 
 Kur serveri Node është i ndezur, porositë ruhen në `data/apipasha.db`. Faqja statike e shfaq katalogun nga produktet e futura në frontend dhe nuk pret `/api/products`. Pagesa është vetëm para në dorëzim. Klienti porosit si mysafir. Pas porosisë hapet WhatsApp me tekstin e porosisë.
 
