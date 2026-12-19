@@ -32,7 +32,7 @@ Vendosni vlerat reale në mjedis. Mos i ruani në git.
 
 Pas porosisë, faqja hap WhatsApp te +383 49 479 992 me tekstin e porosisë dhe URL-në e fotos së çdo produkti. Nuk duhet llogari WhatsApp Business dhe nuk duhet `WHATSAPP_TOKEN`. Lidhja e WhatsApp nuk mund ta bashkëngjisë foton. Mesazhi përmban vetëm URL-në e fotos. Fotot mbeten në konfirmim.
 
-Email-i i porosisë dërgohet veçmas, te `api.pasha03@gmail.com`, nga llogaria Gmail. Përmban numrin e porosisë, produktet, sasitë, totalin, emrin, telefonin, adresën, vendndodhjen, pagesën në dorëzim dhe lidhjet e fotove. Nëse email-i dështon, klienti e sheh rezultatin dhe mund ta përfundojë porosinë në WhatsApp.
+Email-i i porosisë dërgohet veçmas, te `api.pasha03@gmail.com`, nga llogaria Gmail. Versioni HTML i vendos produktet në një tabelë me kolonat Produkti, Sasia, Shuma dhe Foto. Versioni tekst mbetet si rezervë. Email-i përmban numrin e porosisë, produktet, sasitë, totalin, emrin, telefonin, adresën, vendndodhjen, pagesën në dorëzim dhe lidhjet e fotove. Nëse email-i dështon, klienti e sheh rezultatin dhe mund ta përfundojë porosinë në WhatsApp.
 
 Telefonat publikë mbeten 049 479 992 dhe 044 221 586. WhatsApp për bisedë dhe porosi është +383 49 479 992. Facebook dhe Instagram: `apipasha_honey`.
 

@@ -33,20 +33,37 @@ assert.equal(parsed.order.total, 28);
 assert.equal(parsed.order.items[0].qty, 2);
 
 const mail = formatOrderEmail(parsed.order, "https://api-pasha.agonmustafaj01.workers.dev");
+const photoUrl = "https://api-pasha.agonmustafaj01.workers.dev/images/mjalt-bagremi.jpg";
 for (const needle of [
   sample.id,
   "Mjaltë bagremi",
-  "× 2",
+  "Sasia: 2",
   "28,00 €",
   sample.customerName,
   sample.phone,
   sample.address,
   sample.location,
   "Para në dorëzim",
-  "https://api-pasha.agonmustafaj01.workers.dev/images/mjalt-bagremi.jpg",
+  photoUrl,
 ]) {
   assert.match(mail.text, new RegExp(needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 }
+
+assert.match(mail.html, /<!DOCTYPE html>/i);
+assert.match(mail.html, /<table[\s\S]*<thead>[\s\S]*Produkti[\s\S]*Sasia[\s\S]*Shuma[\s\S]*Foto[\s\S]*<\/thead>/);
+assert.match(mail.html, /<tbody>[\s\S]*Mjaltë bagremi \(1 kg\)[\s\S]*<\/tbody>/);
+assert.match(mail.html, />2</);
+assert.match(mail.html, /28,00 €/);
+assert.match(mail.html, new RegExp(`href="${photoUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
+assert.match(mail.html, /Hap foton/);
+assert.match(mail.html, /Klienti/);
+assert.match(mail.html, /Telefoni/);
+assert.match(mail.html, /Adresa/);
+assert.match(mail.html, /Vendndodhja/);
+assert.match(mail.html, /Para në dorëzim/);
+assert.match(mail.html, /Gjithsej/);
+assert.equal(mail.html.includes(photoUrl) && !mail.html.includes(`>${photoUrl}<`), true);
+assert.doesNotMatch(mail.text, /Produkti\s+Sasia\s+Shuma\s+Foto/);
 
 let sent = false;
 const missing = await handleOrderEmail(
