@@ -57,6 +57,7 @@ const state = {
   order: loadJson(ORDER_KEY, null),
   checkout: { customerName: "", phone: "", address: "", location: "" },
   checkoutError: "",
+  emailStatus: "",
   submitting: false,
   toastTimer: null,
   ready: true,
@@ -381,6 +382,7 @@ function renderDrawer() {
         <div class="order-id">${escapeHtml(state.order.id)}</div>
         <p>Do t'ju kontaktojmë për dërgesën. Pagesa bëhet në dorëzim.</p>
         <p>WhatsApp hapet me tekstin e porosisë dhe lidhjen e fotos së çdo produkti. WhatsApp nuk mund ta bashkëngjisë foton. Fotot mbeten edhe këtu.</p>
+        ${emailStatusMarkup()}
       </div>
       ${state.order.items.map((line) => lineMarkup({ ...line, id: line.productId }, { showSize: false })).join("")}
       <div class="total-row" style="margin-top:14px"><span>Gjithsej</span><strong>${formatPrice(state.order.total)}</strong></div>
@@ -506,6 +508,44 @@ function orderWhatsAppUrl(order) {
   return `https://wa.me/${number}?text=${encodeURIComponent(orderWhatsAppText(order))}`;
 }
 
+function emailStatusMarkup() {
+  if (state.emailStatus === "sending") {
+    return `<p class="email-status pending">Duke dërguar email-in e porosisë te dyqani...</p>`;
+  }
+  if (state.emailStatus === "sent") {
+    return `<p class="email-status sent">Email-i i porosisë u dërgua te dyqani.</p>`;
+  }
+  if (state.emailStatus === "failed") {
+    return `<p class="email-status failed">Email-i nuk u dërgua. Porosia vazhdon me WhatsApp. Shtypni butonin më poshtë nëse WhatsApp nuk u hap.</p>`;
+  }
+  return "";
+}
+
+async function notifyOrderEmail(order) {
+  state.emailStatus = "sending";
+  if (state.drawer === "confirm") render();
+  try {
+    const response = await fetch("/api/order-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: order.id,
+        customerName: order.customerName,
+        phone: order.phone,
+        address: order.address,
+        location: order.location,
+        paymentMethod: "cash_on_delivery",
+        items: order.items.map((item) => ({ productId: item.productId, qty: item.qty })),
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    state.emailStatus = response.ok && data.ok ? "sent" : "failed";
+  } catch {
+    state.emailStatus = "failed";
+  }
+  if (state.drawer === "confirm" && state.order?.id === order.id) render();
+}
+
 function readCheckoutForm() {
   const form = document.querySelector("#checkout-form");
   if (!form) return;
@@ -565,9 +605,11 @@ function submitOrder() {
   saveCart();
   state.drawer = "confirm";
   state.checkoutError = "";
+  state.emailStatus = "sending";
   state.submitting = false;
   window.open(orderWhatsAppUrl(order), "_blank", "noopener");
   render();
+  notifyOrderEmail(order);
 }
 
 function onClick(event) {

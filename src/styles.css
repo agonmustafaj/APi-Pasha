@@ -927,6 +927,29 @@ a.primary {
   margin: 0 0 16px;
 }
 
+.email-status {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.email-status.pending {
+  background: #fff6d8;
+  color: #8a6a12;
+}
+
+.email-status.sent {
+  background: #e5f6ee;
+  color: #1f8a58;
+}
+
+.email-status.failed {
+  background: #fdecea;
+  color: #b42318;
+}
+
 .pay-summary {
   display: flex;
   gap: 10px;

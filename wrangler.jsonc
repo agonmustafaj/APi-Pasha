@@ -1,5 +1,6 @@
 {
   "name": "api-pasha",
+  "main": "./worker/index.js",
   "compatibility_date": "2026-12-18",
   // Builds the Vite shop into dist before Wrangler uploads static files.
   // The last Cloudflare build failed because npx wrangler deploy found no static directory.
@@ -8,10 +9,21 @@
   },
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Keep the shop static. Only /api/* runs the Worker first, including order email.
+    "run_worker_first": ["/api/*"]
   },
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
   },
   // Cloudflare preview builds run `npx wrangler preview`, which requires this block.
   "previews": {}
